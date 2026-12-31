@@ -118,7 +118,7 @@ function getEnhancedEnv() {
 
 function runShell(cmd, cwd, timeoutMs = 15000) {
   return new Promise((resolve) => {
-    exec(cmd, { cwd, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, env: getEnhancedEnv() }, (err, stdout, stderr) => {
+    exec(cmd, { cwd, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, env: getEnhancedEnv(), windowsHide: true }, (err, stdout, stderr) => {
       resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '' });
     });
   });
@@ -260,7 +260,9 @@ function listInstalledSkills(rootDir) {
   const dirs = [
     path.join(os.homedir(), '.gemini', 'config', 'skills'),
     path.join(os.homedir(), '.agents', 'skills'),
-    path.join(rootDir, '.agents', 'skills')
+    path.join(os.homedir(), '.claude', 'skills'),
+    path.join(rootDir, '.agents', 'skills'),
+    path.join(rootDir, '.claude', 'skills')
   ];
   for (const base of dirs) {
     if (!fs.existsSync(base)) continue;
@@ -287,11 +289,15 @@ async function getGitInfo(cwd) {
 }
 
 function listProjectFiles(rootDir, maxFiles = 60) {
-  const ignore = new Set(['node_modules', '.git', '.venv', 'dist', 'build', '.next', '__pycache__', 'out', 'coverage']);
+  const ignore = new Set([
+    'node_modules', '.git', '.venv', 'dist', 'build', '.next', '__pycache__', 'out', 'coverage',
+    '.env', '.npmrc', '.netrc', '.git-credentials', 'id_rsa', 'id_ed25519'
+  ]);
   const binaryExts = new Set([
     '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.pdf', '.zip', '.gz', '.7z', '.rar',
     '.exe', '.dll', '.so', '.dylib', '.wasm', '.woff', '.woff2', '.ttf', '.eot', '.otf',
-    '.mp3', '.mp4', '.mov', '.avi', '.wav', '.ogg', '.vsix', '.class', '.jar', '.pyc', '.node', '.lnk'
+    '.mp3', '.mp4', '.mov', '.avi', '.wav', '.ogg', '.vsix', '.class', '.jar', '.pyc', '.node', '.lnk',
+    '.pem', '.key', '.p12', '.pfx'
   ]);
   const maxTotalBytes = 2 * 1024 * 1024;
   const results = {};
@@ -303,7 +309,7 @@ function listProjectFiles(rootDir, maxFiles = 60) {
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
-      if (ignore.has(entry.name)) continue;
+      if (ignore.has(entry.name) || entry.name.startsWith('.env.')) continue;
       const full = path.join(dir, entry.name);
       const rel = path.relative(rootDir, full).replace(/\\/g, '/');
       if (entry.isDirectory()) walk(full, depth + 1);
@@ -356,9 +362,10 @@ function buildRouteQueue(agents, tier, cliStatus, omniOnline, busyIds = new Set(
     : tier === 'media' ? ['media', 'simples', 'complexa'] : ['simples', 'media', 'complexa'];
 
   const scored = agents.map((a) => {
-    const bin = (a.cliBin || a.cmdTemplate.split(' ')[0]).toLowerCase();
+    const tpl = String(a.cmdTemplate || '');
+    const bin = String(a.cliBin || tpl.trim().split(/\s+/)[0] || '').toLowerCase();
     const binOk = cliStatus[bin] !== false;
-    const needsOmni = /omniroute/i.test(a.cmdTemplate);
+    const needsOmni = /omniroute/i.test(tpl);
     const omniPenalty = needsOmni && !omniOnline ? 50 : 0;
     const busyPenalty = busyIds.has(a.id) ? 200 : 0;
     const tierRank = order.indexOf(a.tier || 'media');
@@ -389,9 +396,9 @@ function sanitizeForShell(text) {
     .replace(/"/g, "'")
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ' ');
   if (process.platform === 'win32') {
-    s = s.replace(/[%!^&|<>]/g, ' ');
+    s = s.replace(/[%!^&|<>()]/g, ' ');
   } else {
-    s = s.replace(/([\\`$])/g, '\\$1');
+    s = s.replace(/[;|&<>()`]/g, ' ').replace(/([\\$])/g, '\\$1');
   }
   return s;
 }
@@ -407,7 +414,7 @@ function buildCommandFromTemplate(tpl, task, activeEditorFile, agentSkills = [])
 }
 
 function isDangerousCommand(cmd) {
-  return /\b(rm\s+-rf|git\s+push\s+.*--force|git\s+reset\s+--hard|del\s+\/[sfq]|remove-item\s+.*-recurse|drop\s+table|shutdown|format\s+[a-z]:)\b/i.test(String(cmd || ''));
+  return /\b(?:rm\s+-rf|git\s+push\s+.*--force|git\s+reset\s+--hard|del\s+\/[sfq]|remove-item\s+.*-recurse|drop\s+table|shutdown|format\s+[a-z]:)/i.test(String(cmd || ''));
 }
 
 function stripAnsi(str) {
@@ -428,7 +435,7 @@ function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback,
 
   let proc;
   try {
-    proc = spawn(commandStr, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'], env: getEnhancedEnv() });
+    proc = spawn(commandStr, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'], env: getEnhancedEnv(), windowsHide: true });
   } catch (err) {
     post({ type: 'processOutput', agentId, source, text: `Erro ao iniciar comando: ${err.message}`, isErr: true });
     finish(-1);
@@ -448,12 +455,14 @@ function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback,
   proc.stdout.on('data', (chunk) => onData(chunk.toString('utf8'), false));
   proc.stderr.on('data', (chunk) => onData(chunk.toString('utf8'), true));
   proc.on('error', (err) => {
-    if (runningProcs.get(agentId) === proc) runningProcs.delete(agentId);
+    if (runningProcs.get(agentId) !== proc) return;
+    runningProcs.delete(agentId);
     post({ type: 'processOutput', agentId, source, text: `Erro ao iniciar comando: ${err.message}`, isErr: true });
     finish(-1);
   });
   proc.on('close', (code) => {
-    if (runningProcs.get(agentId) === proc) runningProcs.delete(agentId);
+    if (runningProcs.get(agentId) !== proc) return;
+    runningProcs.delete(agentId);
     finish(code ?? -1);
   });
 }
@@ -598,15 +607,31 @@ function activate(context) {
         currentPanel.webview.html = '<html><body style="background:#0b1120;color:#fff;padding:24px;font-family:sans-serif;"><h2>media/index.html ausente no pacote da extensão.</h2></body></html>';
       }
 
-      const recordExactTokens = async (agentId, exactTokens) => {
-        const stats = Object.assign({}, context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} }));
-        stats.totalExact = (stats.totalExact || 0) + exactTokens;
-        stats.byAgent[agentId] = (stats.byAgent[agentId] || 0) + exactTokens;
-        await context.globalState.update('crecheDosAgentes.tokenStats.v31', stats);
+      const tokenStatsKey = 'crecheDosAgentes.tokenStats.v31';
+      let pendingExact = { total: 0, byAgent: {} };
+      let exactFlushTimer = null;
+      const flushExactTokens = async () => {
+        if (exactFlushTimer) { clearTimeout(exactFlushTimer); exactFlushTimer = null; }
+        if (!pendingExact.total) return;
+        const batch = pendingExact;
+        pendingExact = { total: 0, byAgent: {} };
+        const stats = Object.assign({}, context.globalState.get(tokenStatsKey, { totalExact: 0, byAgent: {} }));
+        stats.totalExact = (stats.totalExact || 0) + batch.total;
+        stats.byAgent = Object.assign({}, stats.byAgent || {});
+        for (const [id, n] of Object.entries(batch.byAgent)) stats.byAgent[id] = (stats.byAgent[id] || 0) + n;
+        await context.globalState.update(tokenStatsKey, stats);
+      };
+      const recordExactTokens = (agentId, exactTokens) => {
+        if (!exactTokens || exactTokens <= 0) return;
+        pendingExact.total += exactTokens;
+        pendingExact.byAgent[agentId] = (pendingExact.byAgent[agentId] || 0) + exactTokens;
+        if (exactFlushTimer) return;
+        exactFlushTimer = setTimeout(() => { flushExactTokens().catch(() => {}); }, 800);
       };
 
       const sendWorkspaceSnapshot = async () => {
         if (!currentPanel) return;
+        await flushExactTokens();
         const root = getWorkspaceRoot();
         const [git, cliStatus, omniRouteOnline] = await Promise.all([
           getGitInfo(root), checkCliAvailability(root), checkPortOpen(20128)
@@ -614,7 +639,7 @@ function activate(context) {
         const providerTelemetry = await getProviderTelemetry(omniRouteOnline);
         const files = listProjectFiles(root);
         const installedSkills = listInstalledSkills(root);
-        const tokenStats = context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} });
+        const tokenStats = context.globalState.get(tokenStatsKey, { totalExact: 0, byAgent: {} });
         currentPanel.webview.postMessage({
           type: 'workspaceUpdate',
           files, branch: git.branch, diffText: git.diffText, diffStats: git.diffStats,
@@ -622,12 +647,17 @@ function activate(context) {
         });
       };
 
-      const saveSub = vscode.workspace.onDidSaveTextDocument(() => sendWorkspaceSnapshot());
+      let saveTimer = null;
+      const saveSub = vscode.workspace.onDidSaveTextDocument(() => {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => { saveTimer = null; sendWorkspaceSnapshot().catch(() => {}); }, 500);
+      });
 
       currentPanel.webview.onDidReceiveMessage(async (msg) => {
         const root = getWorkspaceRoot();
 
         if (msg.type === 'init') {
+          await flushExactTokens();
           const [git, cliStatus, omniRouteOnline, availableModels] = await Promise.all([
             getGitInfo(root), checkCliAvailability(root), checkPortOpen(20128), listAvailableModels(root)
           ]);
@@ -635,7 +665,7 @@ function activate(context) {
           const files = listProjectFiles(root);
           const installedSkills = listInstalledSkills(root);
           const savedAgents = context.globalState.get('crecheDosAgentes.agents.v30', null);
-          const tokenStats = context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} });
+          const tokenStats = context.globalState.get(tokenStatsKey, { totalExact: 0, byAgent: {} });
           currentPanel.webview.postMessage({
             type: 'initData',
             workspacePath: root, branch: git.branch, activeEditorFile: getActiveEditorRelPath(),
@@ -779,13 +809,27 @@ function activate(context) {
           await sendWorkspaceSnapshot();
         }
         if (msg.type === 'gitRevert') {
+          const choice = await vscode.window.showWarningMessage(
+            'Creche dos Agentes: reverter todas as alterações rastreadas do workspace?',
+            { modal: true },
+            'Reverter'
+          );
+          if (choice !== 'Reverter') return;
           await runShell('git checkout -- .', root);
           vscode.window.showWarningMessage('Creche dos Agentes: alterações revertidas.');
           await sendWorkspaceSnapshot();
         }
       }, undefined, context.subscriptions);
 
-      currentPanel.onDidDispose(() => { saveSub.dispose(); killAllProcs(); updateStatusBar('', 'idle'); currentPanel = undefined; }, null, context.subscriptions);
+      currentPanel.onDidDispose(() => {
+        if (saveTimer) clearTimeout(saveTimer);
+        if (exactFlushTimer) clearTimeout(exactFlushTimer);
+        flushExactTokens().catch(() => {});
+        saveSub.dispose();
+        killAllProcs();
+        updateStatusBar('', 'idle');
+        currentPanel = undefined;
+      }, null, context.subscriptions);
     })
   );
 }
@@ -805,6 +849,7 @@ module.exports = {
     getIntraProviderFallbacks,
     isDangerousCommand,
     stripAnsi,
-    listProjectFiles
+    listProjectFiles,
+    listInstalledSkills
   }
 };

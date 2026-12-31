@@ -4,7 +4,7 @@
 
 **Habitat Multi-Agente Imersivo para Antigravity IDE & VS Code**
 
-[![Version](https://img.shields.io/badge/version-4.0.0-38bdf8?style=for-the-badge)](https://github.com/hfkyxg/creche-dos-agentes/releases)
+[![Version](https://img.shields.io/badge/version-4.1.1-38bdf8?style=for-the-badge)](https://github.com/hfkyxg/creche-dos-agentes/releases)
 [![License](https://img.shields.io/badge/license-MIT-34d399?style=for-the-badge)](./LICENSE)
 [![IDE](https://img.shields.io/badge/Antigravity%20%2F%20VS%20Code-1.85+-a78bfa?style=for-the-badge)](https://antigravity.google)
 [![OpenCode](https://img.shields.io/badge/OpenCode-CLI-4D6BFE?style=for-the-badge)](https://opencode.ai)
@@ -26,8 +26,10 @@ A **Creche dos Agentes** transforma sua IDE em um centro de comando multi-agente
   - Consulta modelos ativos no **OmniRoute** (`http://127.0.0.1:20128/v1/models`).
   - Consulta uso e créditos no **OpenRouter** (`GET /api/v1/key` via `OPENROUTER_API_KEY`).
   - Captura contagens exatas de tokens (`total_tokens`, `input_tokens`/`output_tokens`) do output dos CLIs.
-- **🧩 Skills por Agente:** escaneia `~/.gemini/config/skills`, `~/.agents/skills` e `.agents/skills` e injeta automaticamente as skills vinculadas ao agente no prompt.
+- **🧩 Skills por Agente:** escaneia `~/.gemini/config/skills`, `~/.agents/skills`, `~/.claude/skills`, `.agents/skills` e `.claude/skills` do projeto e injeta automaticamente as skills vinculadas ao agente no prompt.
 - **🎨 Imersão Total na IDE:** sincroniza a paleta da Title Bar, Activity Bar, Side Bar, Painel Direito e Status Bar com a cor do agente ativo.
+- **📦 100% Offline:** CSS (Tailwind gerado) e áudio (Tone.js) são empacotados em `media/`; nenhum CDN é necessário para a interface funcionar.
+- **🛡️ Segurança:** comandos sensíveis exigem aprovação explícita, o host valida caminhos/cores/modelos e a UI escapa dados dinâmicos (sem XSS).
 
 ---
 
@@ -65,11 +67,15 @@ flowchart LR
 <summary><strong>1. Instalação Rápida (VSIX ou Código-Fonte)</strong></summary>
 
 ```powershell
+# Gerar CSS local e rodar testes
+npm run build:css
+npm test
+
 # Empacotar a extensão
-npx -y @vscode/vsce package
+npx -y @vscode/vsce package --allow-missing-repository
 
 # Instalar no Antigravity IDE
-antigravity-ide --install-extension creche-dos-bots-3.2.0.vsix
+antigravity-ide --install-extension creche-dos-bots-4.1.1.vsix
 ```
 
 </details>
@@ -88,7 +94,7 @@ antigravity-ide --install-extension creche-dos-bots-3.2.0.vsix
 <details>
 <summary><strong>3. Configurar Telemetria Real (OmniRoute + OpenRouter)</strong></summary>
 
-- **OmniRoute:** rode `omniroute` no terminal (ou use o comando `Creche dos Bots: Iniciar Gateway OmniRoute` no `Ctrl+Shift+P`). A extensão lê `http://127.0.0.1:20128/v1/models` automaticamente.
+- **OmniRoute:** rode `omniroute` no terminal (ou use o comando `Creche dos Agentes: Iniciar Gateway OmniRoute` no `Ctrl+Shift+P`). A extensão lê `http://127.0.0.1:20128/v1/models` automaticamente.
 - **OpenRouter:** defina a variável de ambiente `OPENROUTER_API_KEY` para exibir uso e créditos reais no rodapé.
 
 </details>
@@ -99,8 +105,8 @@ antigravity-ide --install-extension creche-dos-bots-3.2.0.vsix
 | Atalho / Comando | Ação |
 | :--- | :--- |
 | `Ctrl+Shift+Alt+C` | Abrir Habitat & Auto-Router |
-| `Creche dos Bots: Alternar Imersão Total da IDE` | Liga/desliga a tematização dinâmica da IDE |
-| `Creche dos Bots: Iniciar Gateway OmniRoute` | Abre o gateway local na porta `20128` |
+| `Creche dos Agentes: Alternar Imersão Total da IDE` | Liga/desliga a tematização dinâmica da IDE |
+| `Creche dos Agentes: Iniciar Gateway OmniRoute` | Abre o gateway local na porta `20128` |
 
 </details>
 

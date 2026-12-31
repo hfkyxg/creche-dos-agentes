@@ -3,3 +3,7 @@
 .gitignore
 *.vsix
 node_modules/**
+test/**
+src/**
+tailwind.config.js
+package-lock.json

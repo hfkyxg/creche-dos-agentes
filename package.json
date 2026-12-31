@@ -2,7 +2,7 @@
   "name": "creche-dos-bots",
   "displayName": "Creche dos Agentes (Imersão Total)",
   "description": "Orquestrador imersivo 100% real integrado a toda a IDE Antigravity com Auto-Router, telemetria real de tokens (OmniRoute/OpenRouter/CLIs), skills por agente e atmosfera dinâmica.",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "publisher": "local-dev",
   "repository": {
     "type": "git",
@@ -14,6 +14,10 @@
   "categories": ["Other"],
   "activationEvents": ["onStartupFinished"],
   "main": "./extension.js",
+  "scripts": {
+    "build:css": "npx -y tailwindcss@3.4.17 -i ./src/input.css -o ./media/tailwind.css --minify -c ./tailwind.config.js",
+    "test": "node --test test/core.test.js"
+  },
   "contributes": {
     "viewsContainers": {
       "activitybar": [
