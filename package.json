@@ -1,0 +1,53 @@
+{
+  "name": "creche-dos-bots",
+  "displayName": "Creche dos Agentes (Imersão Total)",
+  "description": "Orquestrador imersivo 100% real integrado a toda a IDE Antigravity com Auto-Router, telemetria real de tokens (OmniRoute/OpenRouter/CLIs), skills por agente e atmosfera dinâmica.",
+  "version": "3.1.0",
+  "publisher": "local-dev",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "crecheAgentesContainer",
+          "title": "Creche dos Agentes",
+          "icon": "media/agentes-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "crecheAgentesContainer": [
+        {
+          "type": "webview",
+          "id": "crecheAgentesSidebar",
+          "name": "Habitat dos Agentes"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "crecheDosBots.open",
+        "title": "Creche dos Agentes: Abrir Habitat & Auto-Router"
+      },
+      {
+        "command": "crecheDosBots.toggleImmersion",
+        "title": "Creche dos Agentes: Alternar Imersão Total da IDE"
+      },
+      {
+        "command": "crecheDosBots.startOmniRoute",
+        "title": "Creche dos Agentes: Iniciar Gateway OmniRoute"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "crecheDosBots.open",
+        "key": "ctrl+shift+alt+c"
+      }
+    ]
+  }
+}

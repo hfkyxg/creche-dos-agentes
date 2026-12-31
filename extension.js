@@ -1,0 +1,610 @@
+const vscode = require('vscode');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const net = require('net');
+const http = require('http');
+const https = require('https');
+const { spawn, exec } = require('child_process');
+
+let currentPanel = undefined;
+let sidebarView = undefined;
+let statusBtn = undefined;
+let immersionEnabled = true;
+const runningProcs = new Map();
+
+function getWorkspaceRoot() {
+  const folders = vscode.workspace.workspaceFolders;
+  return folders && folders.length > 0 ? folders[0].uri.fsPath : process.cwd();
+}
+
+function getActiveEditorRelPath() {
+  const ed = vscode.window.activeTextEditor;
+  if (!ed || !ed.document || ed.document.isUntitled) return '';
+  const root = getWorkspaceRoot();
+  const rel = path.relative(root, ed.document.uri.fsPath).replace(/\\/g, '/');
+  return rel.startsWith('..') ? path.basename(ed.document.uri.fsPath) : rel;
+}
+
+// ==============================================================================
+// IMERSÃO TOTAL NA IDE (Colore TitleBar, Explorer, Painel Direito e StatusBar)
+// ==============================================================================
+async function applyIdeAtmosphere(enabled, accentColor = '#38bdf8') {
+  immersionEnabled = enabled;
+  const config = vscode.workspace.getConfiguration();
+  const current = Object.assign({}, config.get('workbench.colorCustomizations') || {});
+
+  const managedKeys = [
+    'titleBar.activeBackground', 'titleBar.inactiveBackground', 'titleBar.activeForeground', 'titleBar.border',
+    'activityBar.background', 'activityBar.foreground', 'activityBar.inactiveForeground', 'activityBar.activeBorder', 'activityBar.border',
+    'sideBar.background', 'sideBar.foreground', 'sideBar.border', 'sideBarSectionHeader.background', 'sideBarSectionHeader.border',
+    'auxiliaryBar.background', 'auxiliaryBar.border', 'auxiliaryBarTitle.foreground',
+    'editor.background', 'editorGroupHeader.tabsBackground', 'editorGroupHeader.tabsBorder',
+    'tab.activeBackground', 'tab.inactiveBackground', 'tab.activeBorderTop', 'tab.border',
+    'panel.background', 'panel.border',
+    'statusBar.background', 'statusBar.foreground', 'statusBar.border', 'statusBar.noFolderBackground'
+  ];
+
+  if (!enabled) {
+    for (const k of managedKeys) delete current[k];
+    await config.update('workbench.colorCustomizations', current, vscode.ConfigurationTarget.Global);
+    return;
+  }
+
+  Object.assign(current, {
+    'titleBar.activeBackground': '#0b1120',
+    'titleBar.inactiveBackground': '#090e1a',
+    'titleBar.activeForeground': '#e2e8f0',
+    'titleBar.border': '#1e293b',
+
+    'activityBar.background': '#0b1120',
+    'activityBar.foreground': accentColor,
+    'activityBar.inactiveForeground': '#64748b',
+    'activityBar.activeBorder': accentColor,
+    'activityBar.border': '#1e293b',
+
+    'sideBar.background': '#0d1426',
+    'sideBar.foreground': '#cbd5e1',
+    'sideBar.border': '#1e293b',
+    'sideBarSectionHeader.background': '#111b33',
+    'sideBarSectionHeader.border': '#1e293b',
+
+    'auxiliaryBar.background': '#0d1426',
+    'auxiliaryBar.border': '#1e293b',
+    'auxiliaryBarTitle.foreground': '#e2e8f0',
+
+    'editor.background': '#0b1120',
+    'editorGroupHeader.tabsBackground': '#0d1426',
+    'editorGroupHeader.tabsBorder': '#1e293b',
+    'tab.activeBackground': '#131d36',
+    'tab.inactiveBackground': '#0d1426',
+    'tab.activeBorderTop': accentColor,
+    'tab.border': '#1e293b',
+
+    'panel.background': '#0b1120',
+    'panel.border': '#1e293b',
+
+    'statusBar.background': '#0f172a',
+    'statusBar.noFolderBackground': '#0f172a',
+    'statusBar.foreground': '#e2e8f0',
+    'statusBar.border': accentColor
+  });
+
+  await config.update('workbench.colorCustomizations', current, vscode.ConfigurationTarget.Global);
+}
+
+function updateStatusBar(agentName = '', status = 'idle') {
+  if (!statusBtn) return;
+  if (status === 'working') {
+    statusBtn.text = `$(sync~spin) 🌿 ${agentName} trabalhando...`;
+  } else if (status === 'alert') {
+    statusBtn.text = `$(warning) 🌿 ${agentName} precisa de você!`;
+  } else {
+    statusBtn.text = '$(sparkle) 🌿 Creche dos Agentes';
+  }
+}
+
+function runShell(cmd, cwd) {
+  return new Promise((resolve) => {
+    exec(cmd, { cwd, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+      resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '' });
+    });
+  });
+}
+
+function checkPortOpen(port, host = '127.0.0.1') {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    socket.setTimeout(500);
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('timeout', () => { socket.destroy(); resolve(false); });
+    socket.once('error', () => { socket.destroy(); resolve(false); });
+    socket.connect(port, host);
+  });
+}
+
+function fetchJson(url, headers = {}, timeoutMs = 2000) {
+  return new Promise((resolve) => {
+    try {
+      const lib = url.startsWith('https://') ? https : http;
+      const req = lib.get(url, { headers, timeout: timeoutMs }, (res) => {
+        let data = '';
+        res.on('data', (chunk) => { data += chunk; });
+        res.on('end', () => {
+          try { resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, data: JSON.parse(data) }); }
+          catch { resolve({ ok: false, status: res.statusCode, data: null }); }
+        });
+      });
+      req.on('timeout', () => { req.destroy(); resolve({ ok: false, status: 0, data: null }); });
+      req.on('error', () => { resolve({ ok: false, status: 0, data: null }); });
+    } catch {
+      resolve({ ok: false, status: 0, data: null });
+    }
+  });
+}
+
+async function getProviderTelemetry(omniOnline) {
+  let omniModelsCount = 0;
+  if (omniOnline) {
+    const res = await fetchJson('http://127.0.0.1:20128/v1/models');
+    if (res.ok && res.data && Array.isArray(res.data.data)) {
+      omniModelsCount = res.data.data.length;
+    }
+  }
+
+  const orKey = process.env.OPENROUTER_API_KEY || '';
+  const openRouter = { configured: Boolean(orKey), usage: null, limit: null, remaining: null, isFreeTier: null };
+  if (orKey) {
+    const res = await fetchJson('https://openrouter.ai/api/v1/key', { Authorization: `Bearer ${orKey}` });
+    if (res.ok && res.data && res.data.data) {
+      const d = res.data.data;
+      openRouter.usage = typeof d.usage === 'number' ? d.usage : null;
+      openRouter.limit = typeof d.limit === 'number' ? d.limit : null;
+      openRouter.remaining = typeof d.limit_remaining === 'number' ? d.limit_remaining : null;
+      openRouter.isFreeTier = typeof d.is_free_tier === 'boolean' ? d.is_free_tier : null;
+    }
+  }
+
+  return { omniOnline, omniModelsCount, openRouter };
+}
+
+function parseRealTokenUsage(text) {
+  const s = String(text || '');
+  const totalMatch = s.match(/"total_tokens"\s*:\s*(\d+)/i);
+  if (totalMatch) return parseInt(totalMatch[1], 10);
+
+  const inMatch = s.match(/"(?:input_tokens|prompt_tokens)"\s*:\s*(\d+)/i);
+  const outMatch = s.match(/"(?:output_tokens|completion_tokens)"\s*:\s*(\d+)/i);
+  if (inMatch || outMatch) {
+    return (inMatch ? parseInt(inMatch[1], 10) : 0) + (outMatch ? parseInt(outMatch[1], 10) : 0);
+  }
+
+  const genericMatch = s.match(/\btokens?\s*[:=]\s*(\d+)\b/i);
+  if (genericMatch) return parseInt(genericMatch[1], 10);
+  return 0;
+}
+
+async function checkCliAvailability(cwd) {
+  const tools = ['opencode', 'omniroute', 'gemini', 'claude', 'codex', 'git'];
+  const status = {};
+  for (const t of tools) {
+    const res = await runShell(process.platform === 'win32' ? `where ${t}` : `which ${t}`, cwd);
+    status[t] = res.ok;
+  }
+  return status;
+}
+
+function listInstalledSkills(rootDir) {
+  const found = new Set();
+  const dirs = [
+    path.join(os.homedir(), '.gemini', 'config', 'skills'),
+    path.join(os.homedir(), '.agents', 'skills'),
+    path.join(rootDir, '.agents', 'skills')
+  ];
+  for (const base of dirs) {
+    if (!fs.existsSync(base)) continue;
+    let entries = [];
+    try { entries = fs.readdirSync(base, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      if (e.isDirectory() && fs.existsSync(path.join(base, e.name, 'SKILL.md'))) found.add(e.name);
+    }
+  }
+  return Array.from(found).sort();
+}
+
+async function getGitInfo(cwd) {
+  const branchRes = await runShell('git rev-parse --abbrev-ref HEAD', cwd);
+  const diffRes = await runShell('git diff', cwd);
+  const diffText = diffRes.ok ? diffRes.stdout : '';
+  let add = 0, del = 0, files = 0;
+  for (const line of diffText.split(/\r?\n/)) {
+    if (line.startsWith('diff --git')) files++;
+    else if (line.startsWith('+') && !line.startsWith('+++')) add++;
+    else if (line.startsWith('-') && !line.startsWith('---')) del++;
+  }
+  return { branch: branchRes.ok ? branchRes.stdout.trim() : '', diffText, diffStats: { add, del, files } };
+}
+
+function listProjectFiles(rootDir, maxFiles = 60) {
+  const ignore = new Set(['node_modules', '.git', '.venv', 'dist', 'build', '.next', '__pycache__']);
+  const results = {};
+  function walk(dir, depth = 0) {
+    if (depth > 3 || Object.keys(results).length >= maxFiles) return;
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (ignore.has(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      const rel = path.relative(rootDir, full).replace(/\\/g, '/');
+      if (entry.isDirectory()) walk(full, depth + 1);
+      else if (Object.keys(results).length < maxFiles) {
+        try {
+          const stat = fs.statSync(full);
+          if (stat.size <= 96 * 1024) results[rel] = fs.readFileSync(full, 'utf8');
+        } catch {}
+      }
+    }
+  }
+  walk(rootDir);
+  return results;
+}
+
+function classifyTask(task, fileCount) {
+  const text = String(task || '').trim();
+  const lower = text.toLowerCase();
+  const words = text ? text.split(/\s+/).length : 0;
+  let score = 0;
+  const reasons = [];
+
+  const complexRegex = /\b(arquitetura|refator|refactor|migra|seguran|security|vulnerab|performance|otimiz|debug|investiga|engenharia reversa|multi|sistema completo|orquestr|banco de dados|schema|autentica|deploy|ci\/cd|concorr|async|race condition)\b/i;
+  const mediumRegex = /\b(criar|implementa|componente|endpoint|rota|api|teste|unit|integra|integre|hook|modal|crud|formul[aá]rio|validar|feature|funcionalidade)\b/i;
+  const simpleRegex = /\b(corrigir typo|renome|explica|resum|comentario|css|cor|padding|margem|texto|titulo|pequeno|simples|rapido|r[aá]pido|format|lint)\b/i;
+
+  if (complexRegex.test(lower)) { score += 3; reasons.push('raciocínio profundo/arquitetura'); }
+  if (mediumRegex.test(lower))  { score += 1.5; reasons.push('implementação de código'); }
+  if (simpleRegex.test(lower) && !complexRegex.test(lower)) { score -= 1.5; reasons.push('ajuste rápido e direto'); }
+  if (words >= 28) { score += 2; reasons.push('prompt extenso'); }
+  else if (words >= 12) { score += 1; }
+  if (fileCount >= 25 && score >= 1.5) { score += 1; reasons.push(`contexto amplo (${fileCount} arquivos)`); }
+
+  let tier = 'simples';
+  if (score >= 3) tier = 'complexa';
+  else if (score >= 1.2) tier = 'media';
+
+  return {
+    tier,
+    reason: reasons.length ? reasons.join(' • ') : (tier === 'simples' ? 'tarefa leve, agente rápido resolve' : 'equilíbrio velocidade/contexto')
+  };
+}
+
+function buildRouteQueue(agents, tier, cliStatus, omniOnline) {
+  const order = tier === 'complexa' ? ['complexa', 'media', 'simples']
+    : tier === 'media' ? ['media', 'simples', 'complexa'] : ['simples', 'media', 'complexa'];
+
+  const scored = agents.map((a) => {
+    const bin = (a.cliBin || a.cmdTemplate.split(' ')[0]).toLowerCase();
+    const binOk = cliStatus[bin] !== false;
+    const needsOmni = /omniroute/i.test(a.cmdTemplate);
+    const omniPenalty = needsOmni && !omniOnline ? 50 : 0;
+    const tierRank = order.indexOf(a.tier || 'media');
+    return { agent: a, priority: (binOk ? 0 : 100) + omniPenalty + (tierRank === -1 ? 5 : tierRank) };
+  });
+
+  scored.sort((x, y) => x.priority - y.priority);
+  return scored.map(s => s.agent);
+}
+
+function killAgentProc(agentId) {
+  const proc = runningProcs.get(agentId);
+  if (!proc) return;
+  try {
+    if (process.platform === 'win32') exec(`taskkill /pid ${proc.pid} /T /F`);
+    else proc.kill('SIGTERM');
+  } catch {}
+  runningProcs.delete(agentId);
+}
+
+function killAllProcs() {
+  for (const id of Array.from(runningProcs.keys())) killAgentProc(id);
+}
+
+function buildCommandFromTemplate(tpl, task, activeEditorFile, agentSkills = []) {
+  const parts = [];
+  if (Array.isArray(agentSkills) && agentSkills.length) parts.push(`[Skills ativas: ${agentSkills.join(', ')}]`);
+  if (activeEditorFile) parts.push(`[Arquivo ativo no editor: ${activeEditorFile}]`);
+  const withContext = parts.length ? `${parts.join(' ')} ${task}` : task;
+  const safeTask = String(withContext || '').replace(/"/g, "'").replace(/\r?\n/g, ' ');
+  return tpl.includes('{prompt}') ? tpl.replace(/\{prompt\}/g, safeTask) : `${tpl} "${safeTask}"`;
+}
+
+function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback, onTokensCallback) {
+  killAgentProc(agentId);
+  const proc = spawn(commandStr, { cwd, shell: true, env: { ...process.env, FORCE_COLOR: '0' } });
+  runningProcs.set(agentId, proc);
+
+  proc.stdout.on('data', (chunk) => {
+    const text = chunk.toString('utf8');
+    panel.webview.postMessage({ type: 'processOutput', agentId, source, text, isErr: false });
+    const exactTokens = parseRealTokenUsage(text);
+    if (exactTokens > 0) {
+      panel.webview.postMessage({ type: 'tokenTelemetry', agentId, exactTokens, source });
+      if (onTokensCallback) onTokensCallback(agentId, exactTokens);
+    }
+  });
+  proc.stderr.on('data', (chunk) => {
+    const text = chunk.toString('utf8');
+    panel.webview.postMessage({ type: 'processOutput', agentId, source, text, isErr: true });
+    const exactTokens = parseRealTokenUsage(text);
+    if (exactTokens > 0) {
+      panel.webview.postMessage({ type: 'tokenTelemetry', agentId, exactTokens, source });
+      if (onTokensCallback) onTokensCallback(agentId, exactTokens);
+    }
+  });
+  proc.on('error', (err) => {
+    runningProcs.delete(agentId);
+    panel.webview.postMessage({ type: 'processOutput', agentId, source, text: `Erro ao iniciar comando: ${err.message}`, isErr: true });
+    if (onCloseCallback) onCloseCallback(-1);
+  });
+  proc.on('close', (code) => {
+    runningProcs.delete(agentId);
+    if (onCloseCallback) onCloseCallback(code ?? -1);
+  });
+}
+
+// Mini-Habitat na Sidebar Esquerda (Activity Bar)
+function getSidebarHtml() {
+  return `<!DOCTYPE html>
+  <html lang="pt-BR"><head><meta charset="UTF-8"><style>
+    body{margin:0;padding:12px;background:#0d1426;color:#e2e8f0;font-family:system-ui,sans-serif;font-size:12px;}
+    .card{background:rgba(255,255,255,0.05);border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;transition:.2s;}
+    .card:hover{background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.4);}
+    .btn{width:100%;padding:8px 10px;border-radius:10px;border:none;font-weight:600;font-size:12px;cursor:pointer;margin-bottom:8px;}
+    .btn-primary{background:linear-gradient(90deg,#38bdf8,#a78bfa);color:#0f172a;}
+    .btn-ghost{background:rgba(255,255,255,0.06);color:#cbd5e1;border:1px solid rgba(148,163,184,0.18);}
+    .muted{color:#94a3b8;font-size:11px;}
+    .title{font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+  </style></head><body>
+    <div class="title"><span>🌿 Habitat dos Agentes</span><span class="muted">v3.0</span></div>
+    <button class="btn btn-primary" onclick="send('openMain')">Abrir Habitat Completo</button>
+    <button class="btn btn-ghost" onclick="send('toggleImmersion')">✨ Alternar Imersão IDE</button>
+    <div id="list" class="muted" style="margin-top:8px;">Sincronizado com o Auto-Router.</div>
+    <script>
+      const api = acquireVsCodeApi();
+      function send(type, extra){ api.postMessage(Object.assign({type}, extra||{})); }
+      window.addEventListener('message', e => {
+        const m = e.data;
+        if (m.type === 'sidebarAgents' && Array.isArray(m.agents)) {
+          document.getElementById('list').innerHTML = m.agents.filter(a=>a.enabled).map(a =>
+            '<div class="card" onclick="send(\\'focusAgent\\',{agentId:\\''+a.id+'\\'})">' +
+            '<div style="display:flex;justify-content:space-between;"><strong>'+a.name+'</strong><span style="color:'+a.color+'">'+(a.tier||'media')+'</span></div>' +
+            '<div class="muted">'+a.role+'</div></div>'
+          ).join('');
+        }
+      });
+      send('ready');
+    </script>
+  </body></html>`;
+}
+
+function activate(context) {
+  statusBtn = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+  statusBtn.text = '$(sparkle) 🌿 Creche dos Agentes';
+  statusBtn.tooltip = 'Abrir Creche dos Agentes v3.0 (Ctrl+Shift+Alt+C)';
+  statusBtn.command = 'crecheDosBots.open';
+  statusBtn.show();
+  context.subscriptions.push(statusBtn);
+
+  // Aplica a imersão automaticamente ao abrir a IDE se estava ligada
+  immersionEnabled = context.globalState.get('crecheDosAgentes.immersion', true);
+  if (immersionEnabled) applyIdeAtmosphere(true, '#38bdf8');
+
+  // Registra o Mini-Habitat na barra lateral esquerda
+  const sidebarProvider = {
+    resolveWebviewView(webviewView) {
+      sidebarView = webviewView;
+      webviewView.webview.options = { enableScripts: true };
+      webviewView.webview.html = getSidebarHtml();
+      webviewView.webview.onDidReceiveMessage(async (msg) => {
+        if (msg.type === 'openMain') vscode.commands.executeCommand('crecheDosBots.open');
+        if (msg.type === 'toggleImmersion') vscode.commands.executeCommand('crecheDosBots.toggleImmersion');
+        if (msg.type === 'focusAgent') {
+          await vscode.commands.executeCommand('crecheDosBots.open');
+          setTimeout(() => currentPanel?.webview.postMessage({ type: 'focusAgent', agentId: msg.agentId }), 250);
+        }
+        if (msg.type === 'ready') {
+          const saved = context.globalState.get('crecheDosAgentes.agents.v30', null);
+          if (saved) webviewView.webview.postMessage({ type: 'sidebarAgents', agents: saved });
+        }
+      });
+    }
+  };
+  context.subscriptions.push(vscode.window.registerWebviewViewProvider('crecheAgentesSidebar', sidebarProvider));
+
+  // Escuta trocas de arquivo no Editor e salvamentos em toda a IDE
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor(() => {
+      if (currentPanel) currentPanel.webview.postMessage({ type: 'activeEditorChanged', file: getActiveEditorRelPath() });
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('crecheDosBots.toggleImmersion', async () => {
+      const next = !immersionEnabled;
+      await context.globalState.update('crecheDosAgentes.immersion', next);
+      await applyIdeAtmosphere(next, '#38bdf8');
+      currentPanel?.webview.postMessage({ type: 'immersionChanged', active: next });
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('crecheDosBots.startOmniRoute', () => {
+      const term = vscode.window.createTerminal({ name: 'OmniRoute Gateway' });
+      term.show();
+      term.sendText('omniroute');
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('crecheDosBots.open', () => {
+      if (currentPanel) { currentPanel.reveal(vscode.ViewColumn.One); return; }
+
+      currentPanel = vscode.window.createWebviewPanel(
+        'crecheDosAgentes',
+        '🌿 Creche dos Agentes',
+        vscode.ViewColumn.One,
+        { enableScripts: true, retainContextWhenHidden: true }
+      );
+
+      const htmlPath = path.join(context.extensionPath, 'media', 'index.html');
+      currentPanel.webview.html = fs.existsSync(htmlPath)
+        ? fs.readFileSync(htmlPath, 'utf8')
+        : '<html><body style="background:#0b1120;color:#fff;padding:24px;font-family:sans-serif;"><h2>Copie o index.html V3.0 para media/index.html</h2></body></html>';
+
+      const recordExactTokens = async (agentId, exactTokens) => {
+        const stats = Object.assign({}, context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} }));
+        stats.totalExact = (stats.totalExact || 0) + exactTokens;
+        stats.byAgent[agentId] = (stats.byAgent[agentId] || 0) + exactTokens;
+        await context.globalState.update('crecheDosAgentes.tokenStats.v31', stats);
+      };
+
+      const sendWorkspaceSnapshot = async () => {
+        if (!currentPanel) return;
+        const root = getWorkspaceRoot();
+        const [git, cliStatus, omniRouteOnline] = await Promise.all([
+          getGitInfo(root), checkCliAvailability(root), checkPortOpen(20128)
+        ]);
+        const providerTelemetry = await getProviderTelemetry(omniRouteOnline);
+        const files = listProjectFiles(root);
+        const installedSkills = listInstalledSkills(root);
+        const tokenStats = context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} });
+        currentPanel.webview.postMessage({
+          type: 'workspaceUpdate',
+          files, branch: git.branch, diffText: git.diffText, diffStats: git.diffStats,
+          cliStatus, omniRouteOnline, providerTelemetry, tokenStats, installedSkills
+        });
+      };
+
+      const saveSub = vscode.workspace.onDidSaveTextDocument(() => sendWorkspaceSnapshot());
+      context.subscriptions.push(saveSub);
+
+      currentPanel.webview.onDidReceiveMessage(async (msg) => {
+        const root = getWorkspaceRoot();
+
+        if (msg.type === 'init') {
+          const [git, cliStatus, omniRouteOnline] = await Promise.all([
+            getGitInfo(root), checkCliAvailability(root), checkPortOpen(20128)
+          ]);
+          const providerTelemetry = await getProviderTelemetry(omniRouteOnline);
+          const files = listProjectFiles(root);
+          const installedSkills = listInstalledSkills(root);
+          const savedAgents = context.globalState.get('crecheDosAgentes.agents.v30', null);
+          const tokenStats = context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} });
+          currentPanel.webview.postMessage({
+            type: 'initData',
+            workspacePath: root, branch: git.branch, activeEditorFile: getActiveEditorRelPath(),
+            immersionActive: immersionEnabled, diffText: git.diffText, diffStats: git.diffStats,
+            files, cliStatus, omniRouteOnline, providerTelemetry, tokenStats, installedSkills, savedAgents
+          });
+          if (savedAgents && sidebarView) sidebarView.webview.postMessage({ type: 'sidebarAgents', agents: savedAgents });
+        }
+
+        if (msg.type === 'toggleImmersion') {
+          await context.globalState.update('crecheDosAgentes.immersion', Boolean(msg.active));
+          await applyIdeAtmosphere(Boolean(msg.active), '#38bdf8');
+        }
+
+        if (msg.type === 'syncAgentAccent') {
+          updateStatusBar(msg.name, msg.status);
+          if (immersionEnabled && msg.color) applyIdeAtmosphere(true, msg.status === 'alert' ? '#fbbf24' : msg.color);
+        }
+
+        if (msg.type === 'openFileInEditor' && msg.relPath) {
+          const full = path.join(root, msg.relPath);
+          if (fs.existsSync(full)) {
+            const doc = await vscode.workspace.openTextDocument(full);
+            await vscode.window.showTextDocument(doc, vscode.ViewColumn.Beside);
+          }
+        }
+
+        if (msg.type === 'refreshWorkspace') await sendWorkspaceSnapshot();
+        if (msg.type === 'saveConfig' && Array.isArray(msg.agents)) {
+          await context.globalState.update('crecheDosAgentes.agents.v30', msg.agents);
+          sidebarView?.webview.postMessage({ type: 'sidebarAgents', agents: msg.agents });
+        }
+        if (msg.type === 'startOmniRoute') vscode.commands.executeCommand('crecheDosBots.startOmniRoute');
+        if (msg.type === 'stopProcess') killAgentProc(msg.agentId);
+        if (msg.type === 'stopAll') { killAllProcs(); updateStatusBar('', 'idle'); }
+
+        if (msg.type === 'runTerminalCmd') {
+          spawnStreamed(currentPanel, msg.agentId, msg.cmd, root, 'terminal', async (code) => {
+            currentPanel?.webview.postMessage({ type: 'processDone', agentId: msg.agentId, source: 'terminal', ok: code === 0, code, taskSummary: msg.cmd });
+            await sendWorkspaceSnapshot();
+          });
+        }
+
+        if (msg.type === 'runAutoRoutedTask') {
+          const agents = Array.isArray(msg.agents) && msg.agents.length ? msg.agents : [];
+          if (!agents.length) return;
+
+          const [cliStatus, omniOnline] = await Promise.all([checkCliAvailability(root), checkPortOpen(20128)]);
+          const fileCount = Object.keys(listProjectFiles(root)).length;
+          const classification = classifyTask(msg.task, fileCount);
+
+          let queue = [];
+          if (msg.mode === 'manual') {
+            const chosen = agents.find(a => a.id === msg.manualAgentId) || agents[0];
+            queue = [chosen];
+          } else {
+            queue = buildRouteQueue(agents, classification.tier, cliStatus, omniOnline);
+          }
+
+          const runAttempt = (idx) => {
+            const ag = queue[idx];
+            if (!ag || !currentPanel) return;
+            const isFallback = idx > 0;
+            updateStatusBar(ag.name, 'working');
+            if (immersionEnabled && ag.color) applyIdeAtmosphere(true, ag.color);
+
+            currentPanel.webview.postMessage({
+              type: 'routeChosen', agentId: ag.id, tier: classification.tier,
+              reason: isFallback ? 'agente anterior falhou, assumindo automaticamente' : classification.reason,
+              task: msg.task, isFallback
+            });
+
+            const cmd = buildCommandFromTemplate(ag.cmdTemplate, msg.task, msg.activeEditorFile, ag.skills);
+            spawnStreamed(currentPanel, ag.id, cmd, root, 'orchestrator', async (code) => {
+              const ok = code === 0;
+              const willFallback = !ok && msg.mode === 'auto' && idx + 1 < queue.length;
+              if (!willFallback) updateStatusBar(ag.name, ok ? 'idle' : 'alert');
+              currentPanel?.webview.postMessage({
+                type: 'processDone', agentId: ag.id, source: 'orchestrator',
+                ok, code, willFallback, taskSummary: msg.task
+              });
+              if (willFallback) runAttempt(idx + 1);
+              else await sendWorkspaceSnapshot();
+            }, recordExactTokens);
+          };
+
+          runAttempt(0);
+        }
+
+        if (msg.type === 'gitAccept') {
+          await runShell('git add -A', root);
+          vscode.window.showInformationMessage('Creche dos Agentes: git add -A executado.');
+          await sendWorkspaceSnapshot();
+        }
+        if (msg.type === 'gitRevert') {
+          await runShell('git checkout -- .', root);
+          vscode.window.showWarningMessage('Creche dos Agentes: alterações revertidas.');
+          await sendWorkspaceSnapshot();
+        }
+      }, undefined, context.subscriptions);
+
+      currentPanel.onDidDispose(() => { killAllProcs(); updateStatusBar('', 'idle'); currentPanel = undefined; }, null, context.subscriptions);
+    })
+  );
+}
+
+function deactivate() { killAllProcs(); }
+
+module.exports = { activate, deactivate };
