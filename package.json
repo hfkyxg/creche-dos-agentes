@@ -2,7 +2,7 @@
   "name": "creche-dos-bots",
   "displayName": "Creche dos Agentes (Imersão Total)",
   "description": "Orquestrador imersivo 100% real integrado a toda a IDE Antigravity com Auto-Router, telemetria real de tokens (OmniRoute/OpenRouter/CLIs), skills por agente e atmosfera dinâmica.",
-  "version": "3.1.2",
+  "version": "3.1.3",
   "publisher": "local-dev",
   "repository": {
     "type": "git",

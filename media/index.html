@@ -489,8 +489,8 @@
       },
       {
         id: 'gemini', enabled: true, tier: 'complexa', name: 'Gemini', role: 'Alto Contexto • Arquitetura',
-        model: 'Gemini CLI • high', cmdTemplate: 'gemini -p "{prompt}"',
-        cliBin: 'gemini', mascot: 'gemini', color: '#a78bfa', status: 'idle', skills: ['investigate-first', 'safe-refactor'],
+        model: 'Nemotron 3.5 Super Free • high', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-super-vl-free "{prompt}"',
+        cliBin: 'opencode', mascot: 'gemini', color: '#a78bfa', status: 'idle', skills: ['investigate-first', 'safe-refactor'],
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para tarefas complexas',
         bubble: '', pendingCmd: '', quips: ['Arquitetura e debug pesado é comigo!', 'Conectado ao editor e às skills da IDE.'], logs: []
       },
@@ -642,7 +642,13 @@
           const byId = new Map(DEFAULT_AGENTS.map(d => [d.id, d]));
           const merged = msg.savedAgents.map(a => {
             const def = byId.get(a.id) || {};
-            return { ...def, ...a, tier: a.tier || def.tier || 'media', skills: Array.isArray(a.skills) ? a.skills : (def.skills || []), exactTokens: a.exactTokens || 0, status: 'idle', logs: [], bubble: '', pendingCmd: '' };
+            const mergedAgent = { ...def, ...a, tier: a.tier || def.tier || 'media', skills: Array.isArray(a.skills) ? a.skills : (def.skills || []), exactTokens: a.exactTokens || 0, status: 'idle', logs: [], bubble: '', pendingCmd: '' };
+            if (mergedAgent.id === 'gemini' && mergedAgent.cmdTemplate === 'gemini -p "{prompt}"') {
+              mergedAgent.cmdTemplate = def.cmdTemplate;
+              mergedAgent.cliBin = def.cliBin;
+              mergedAgent.model = def.model;
+            }
+            return mergedAgent;
           });
           const existingIds = new Set(merged.map(a => a.id));
           DEFAULT_AGENTS.forEach(d => { if (!existingIds.has(d.id)) merged.push(JSON.parse(JSON.stringify(d))); });

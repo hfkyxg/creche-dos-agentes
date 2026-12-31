@@ -324,7 +324,7 @@ function buildCommandFromTemplate(tpl, task, activeEditorFile, agentSkills = [])
 
 function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback, onTokensCallback) {
   killAgentProc(agentId);
-  const proc = spawn(commandStr, { cwd, shell: true, env: getEnhancedEnv() });
+  const proc = spawn(commandStr, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'], env: getEnhancedEnv() });
   runningProcs.set(agentId, proc);
 
   proc.stdout.on('data', (chunk) => {
