@@ -1,1810 +1,645 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' __CSP_SOURCE__; script-src 'self' 'unsafe-inline' __CSP_SOURCE__; font-src 'self' __CSP_SOURCE__; img-src 'self' __CSP_SOURCE__ data:; media-src 'self' __CSP_SOURCE__; connect-src 'none';" />
-  <title>Creche dos Agentes • V4.1 Mission Control</title>
-  <link rel="stylesheet" href="./tailwind.css" />
-  <script src="./vendor/Tone.min.js"></script>
+  <title>Creche dos Agentes V5.1 • Mission Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
-      background: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 42%),
-                  radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.16), transparent 45%),
-                  radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.10), transparent 45%),
+      background: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.13), transparent 42%),
+                  radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.15), transparent 45%),
                   #0b1120;
       color: #e2e8f0;
-      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-      overflow: hidden;
-      transition: background 0.8s ease;
-    }
-
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.64);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-    }
-
-    .glass-card {
-      background: rgba(23, 33, 58, 0.52);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(148, 163, 184, 0.13);
-    }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
-
-    .habitat-scene {
-      position: relative;
-      background: linear-gradient(180deg,
-        rgba(30, 41, 82, 0.72) 0%,
-        rgba(22, 34, 68, 0.65) 58%,
-        rgba(16, 42, 54, 0.58) 82%,
-        rgba(15, 23, 42, 0.85) 100%);
+      font-family: 'Plus Jakarta Sans', sans-serif;
       overflow: hidden;
     }
-
-    .habitat-ground {
-      position: absolute;
-      left: 0; right: 0; bottom: 0;
-      height: 36px;
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, rgba(11, 17, 32, 0.92) 100%);
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
-      pointer-events: none;
-    }
-
-    @keyframes cloudDrift { 0% { transform: translateX(-10%); } 100% { transform: translateX(110%); } }
-    .pixel-cloud { position: absolute; opacity: 0.22; pointer-events: none; animation: cloudDrift 48s linear infinite; }
-
-    @keyframes fireflyFloat {
-      0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.25; }
-      50% { transform: translate(10px, -12px) scale(1.3); opacity: 0.9; }
-    }
-    .firefly { position: absolute; width: 4px; height: 4px; border-radius: 9999px; pointer-events: none; animation: fireflyFloat 4.2s ease-in-out infinite; }
-
-    @keyframes pulseAlert {
-      0%, 100% { border-color: rgba(251, 191, 36, 0.9); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.32); }
-      50% { border-color: rgba(248, 113, 113, 0.85); box-shadow: 0 0 18px 2px rgba(251, 191, 36, 0.25); }
-    }
-    .card-alert { animation: pulseAlert 1.4s infinite ease-in-out; }
+    .glass-panel { background: rgba(15, 23, 42, 0.70); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
+    .glass-card { background: rgba(20, 30, 52, 0.62); border: 1px solid rgba(148, 163, 184, 0.13); }
     .pixel-art { image-rendering: pixelated; image-rendering: crisp-edges; }
-
-    @keyframes petIdle { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
-    @keyframes petWork {
-      0% { transform: translateY(0px) translateX(0px); }
-      25% { transform: translateY(-7px) translateX(-2px); }
-      50% { transform: translateY(0px) translateX(0px); }
-      75% { transform: translateY(-7px) translateX(2px); }
-      100% { transform: translateY(0px) translateX(0px); }
-    }
-    @keyframes petAlert { 0%, 100% { transform: translateY(0px); } 25% { transform: translateY(-9px); } 50% { transform: translateY(0px); } 75% { transform: translateY(-7px); } }
-    @keyframes petDone { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-9px) scale(1.07); } }
-    @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); } 20% { opacity: 1; transform: translate(-50%, -8px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(0.95); } }
-    @keyframes floatZzz { 0% { opacity: 0; transform: translate(0, 2px) scale(0.8); } 40% { opacity: 0.85; transform: translate(6px, -8px) scale(1); } 100% { opacity: 0; transform: translate(12px, -18px) scale(1.1); } }
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-    @keyframes eyeBlink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-    @keyframes sparkPulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.55)); } 50% { transform: scale(1.08); filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.9)); } }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    .pet-idle { animation: petIdle 1.8s steps(2, end) infinite; }
-    .pet-working { animation: petWork 0.5s steps(4, end) infinite; }
-    .pet-alert { animation: petAlert 0.65s steps(4, end) infinite; }
-    .pet-done { animation: petDone 0.8s steps(2, end) infinite; }
-    .clawd-eye { transform-box: fill-box; transform-origin: center; animation: eyeBlink 3.6s steps(2, end) infinite; }
-    .codex-ring { animation: blink 1.2s steps(2, end) infinite; }
-    .gemini-spark { animation: sparkPulse 1.6s steps(2, end) infinite; }
-    .anim-float-up { animation: floatUp 1.1s ease-out forwards; }
-    .anim-zzz { animation: floatZzz 2.6s infinite ease-in-out; }
-    .cursor-blink { animation: blink 1s infinite; }
-    .animate-fade { animation: fadeIn 0.22s ease-out forwards; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
+    @keyframes petIdle { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+    @keyframes petWork { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+    .pet-idle { animation: petIdle 2s steps(2, end) infinite; }
+    .pet-working { animation: petWork 0.55s steps(2, end) infinite; }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
 
-  <!-- Luz Ambiente Reativa ao Agente Ativo -->
-  <div id="ambient-glow" class="pointer-events-none fixed inset-0 -z-10 transition-all duration-700"
-       style="background: radial-gradient(circle at 65% 22%, rgba(77, 107, 254, 0.14), transparent 52%);"></div>
-
-  <!-- Barra Superior -->
-  <header class="h-12 glass-panel border-b border-white/10 px-3.5 flex items-center justify-between shrink-0 z-20 gap-2">
+  <!-- TOP BAR -->
+  <header class="h-12 glass-panel border-b border-white/10 px-3.5 flex items-center justify-between shrink-0 gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
-      <button id="btn-toggle-left" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-slate-300 transition" title="Agentes">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-      <div class="flex items-center gap-2 shrink-0">
-        <span class="w-2.5 h-2.5 rounded-full bg-greenAccent shadow-[0_0_12px_#34d399]"></span>
-        <span class="font-bold text-sm tracking-tight text-white">Creche dos <span class="text-cyanAccent font-semibold">Agentes</span></span>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v4.2 MISSION CONTROL</span>
-      </div>
-      <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-300/80 font-mono pl-2.5 border-l border-white/10 min-w-0">
-        <span class="text-cyanAccent/80">📁</span>
-        <span id="workspace-path" class="truncate max-w-[200px]">aguardando workspace...</span>
-        <span id="workspace-branch" class="text-emerald-300 shrink-0"></span>
-      </div>
-      <div id="active-editor-pill" class="hidden xl:flex items-center gap-1.5 text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-sky-200 max-w-[200px] truncate" title="Arquivo aberto no editor do Antigravity (enviado como contexto aos agentes)">
-        <span>📝</span>
-        <span id="active-editor-name" class="truncate">nenhum arquivo aberto</span>
-      </div>
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+      <span class="font-bold text-sm text-white">Creche dos <span class="text-sky-400">Agentes</span></span>
+      <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v5.1 MISSION CONTROL</span>
+      <span id="workspace-path" class="hidden md:inline text-xs font-mono text-slate-400 truncate max-w-[220px] pl-2 border-l border-white/10">...</span>
+      <span id="workspace-branch" class="text-xs font-mono text-emerald-300"></span>
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-immersion" class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-purple-400/15 hover:bg-purple-400/25 border border-purple-400/40 text-purple-200 transition" title="Fundir toda a IDE (TitleBar, Explorer, Painel Direito e Rodapé) com a atmosfera dos Agentes">
-        <span id="immersion-dot" class="w-1.5 h-1.5 rounded-full bg-purple-300"></span>
-        <span id="immersion-label" class="hidden md:inline text-[11px] font-medium">✨ Imersão IDE</span>
-      </button>
-      <button id="btn-omniroute" class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition" title="Iniciar Gateway OmniRoute (porta 20128)">
-        <span id="omni-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-        <span id="omni-label" class="hidden xl:inline text-[11px] font-mono">OmniRoute OFF</span>
-      </button>
-      <button id="btn-manage-agents" class="flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-200 transition" title="Escolher agentes ativos, níveis de complexidade e CLIs">
-        <span>⚙️</span>
-        <span class="hidden sm:inline font-medium">Agentes & Rotas</span>
-      </button>
-      <button id="btn-cmd-palette" class="flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition" title="Command Palette (Ctrl+K)">
-        <span>🔍</span>
-      </button>
-      <button id="btn-toggle-sfx" class="text-xs px-2 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition" title="Sons 8-bit">
-        <span id="sfx-icon">🔊</span>
-      </button>
-      <button id="btn-toggle-desk" class="text-xs px-2.5 py-1 rounded-full bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-400/35 text-emerald-200 transition" title="Mostrar/Recolher Habitat">
-        <span>🌿</span>
-      </button>
+      <button id="btn-preflight" class="text-xs px-2.5 py-1 rounded-full bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-200 transition" title="Testar saúde real das CLIs">🩺 Testar CLIs</button>
+      <button id="btn-omniroute" class="text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition font-mono">OmniRoute</button>
+      <button id="btn-immersion" class="text-xs px-2.5 py-1 rounded-full bg-purple-400/15 hover:bg-purple-400/25 border border-purple-400/35 text-purple-200 transition">✨ Imersão</button>
+      <button id="btn-manage" class="text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">⚙️ Agentes</button>
+      <button id="btn-toggle-habitat" class="text-xs px-2 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-200 transition" title="Recolher/Mostrar Habitat">🌿</button>
     </div>
   </header>
 
-  <!-- Corpo Principal -->
-  <div class="flex-1 flex min-h-0 relative overflow-hidden">
-
-    <!-- BARRA LATERAL ESQUERDA -->
-    <aside id="left-sidebar" class="w-72 glass-panel border-r border-white/10 flex flex-col shrink-0 transition-transform duration-200 absolute lg:static inset-y-0 left-0 z-30 -translate-x-full lg:translate-x-0">
-      <div class="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between">
+  <div class="flex-1 flex min-h-0 overflow-hidden">
+    <!-- SIDEBAR ESQUERDA (Cards com Barras de Utilização Reais) -->
+    <aside class="w-72 glass-panel border-r border-white/10 flex flex-col shrink-0">
+      <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between">
         <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Agentes Ativos</span>
-        <button id="btn-sidebar-config" class="text-[11px] font-mono text-sky-300 hover:text-sky-200 hover:underline">ajustar rotas</button>
+        <div class="flex items-center gap-2">
+          <span id="cli-summary-badge" class="text-[10px] font-mono text-slate-400">0 tok</span>
+          <button id="btn-reset-usage" class="text-[10px] font-mono text-slate-500 hover:text-sky-300 transition" title="Zerar contadores de utilização da sessão">zerar</button>
+        </div>
       </div>
-
-      <div id="session-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
-
-      <div class="p-2.5 border-t border-white/10">
-        <button id="btn-new-agent" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-sky-400/15 border border-dashed border-white/20 hover:border-sky-400/50 text-xs font-medium text-slate-200 hover:text-sky-200 flex items-center justify-center gap-1.5 transition">
-          <span>+</span>
-          <span>Matricular Novo Agente</span>
-        </button>
-      </div>
+      <div id="agent-cards" class="flex-1 overflow-y-auto p-2.5 space-y-2.5"></div>
+      <div id="preflight-box" class="hidden p-2.5 border-t border-white/10 bg-slate-950/60 text-[11px] font-mono space-y-1 max-h-44 overflow-y-auto"></div>
     </aside>
 
-    <!-- ÁREA CENTRAL -->
+    <!-- ÁREA PRINCIPAL -->
     <main class="flex-1 flex flex-col min-w-0">
-
-      <!-- HABITAT PIXEL ART VIVO -->
-      <section id="pet-desk" class="habitat-scene border-b border-white/10 px-4 pt-2.5 pb-4 shrink-0 transition-all">
-        <svg class="pixel-cloud pixel-art top-2 left-0 w-24 h-8" viewBox="0 0 24 8" fill="#e2e8f0" shape-rendering="crispEdges">
-          <rect x="6" y="1" width="8" height="2"/><rect x="3" y="3" width="16" height="3"/><rect x="1" y="5" width="20" height="2"/>
-        </svg>
-        <svg class="pixel-cloud pixel-art top-6 left-1/3 w-20 h-7" style="animation-delay:-18s; animation-duration:60s;" viewBox="0 0 24 8" fill="#bae6fd" shape-rendering="crispEdges">
-          <rect x="8" y="1" width="8" height="2"/><rect x="4" y="3" width="14" height="3"/><rect x="2" y="5" width="18" height="2"/>
-        </svg>
-        <span class="firefly bg-sky-300 shadow-[0_0_8px_#38bdf8]" style="top:22%; left:18%;"></span>
-        <span class="firefly bg-emerald-300 shadow-[0_0_8px_#34d399]" style="top:34%; left:54%; animation-delay:-1.5s;"></span>
-        <span class="firefly bg-purple-300 shadow-[0_0_8px_#a78bfa]" style="top:18%; left:82%; animation-delay:-2.8s;"></span>
-
-        <div class="habitat-ground"></div>
-
-        <div class="relative z-10 flex items-center justify-between mb-1 gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-100/90 shrink-0">🌿 Habitat dos Agentes</span>
-            <span id="habitat-route-banner" class="hidden sm:inline text-[11px] font-mono text-emerald-300/90 truncate">• Auto-Router conectado à IDE inteira</span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button id="btn-pet-all" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-purple-400/20 hover:bg-purple-400/30 border border-purple-300/35 text-purple-100 transition">❤️ Carinho em todos</button>
-            <span id="desk-status" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-slate-900/60 border border-white/10 text-sky-200">0 trabalhando</span>
-          </div>
+      <!-- HABITAT COMPACTO -->
+      <section id="habitat-bar" class="border-b border-white/10 bg-gradient-to-b from-slate-900/70 to-emerald-950/20 px-4 py-2 shrink-0 flex items-center justify-between gap-3 overflow-x-auto">
+        <div id="habitat-pets" class="flex items-center gap-4"></div>
+        <div id="proof-banner" class="hidden sm:flex items-center gap-2 text-xs font-mono px-3 py-1 rounded-full border border-white/10 bg-slate-950/60 text-slate-300 shrink-0">
+          <span>🛡️</span><span id="proof-banner-text">Aguardando primeira execução verificada</span>
         </div>
-
-        <div id="pet-stage" class="relative z-10 flex items-end justify-start sm:justify-around gap-3 overflow-x-auto pt-6 pb-1 px-2"></div>
       </section>
 
-      <!-- Barra de Navegação do Workspace -->
-      <div class="min-h-12 glass-panel border-b border-white/10 px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="active-dot" class="w-2.5 h-2.5 rounded-full bg-purpleAccent shrink-0"></span>
-          <h1 id="active-title" class="text-sm font-semibold text-white truncate">Auto-Router</h1>
-          <span id="active-badge" class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">PRONTO</span>
-        </div>
-
-        <div class="flex items-center bg-slate-950/50 p-0.5 rounded-xl border border-white/10 text-xs overflow-x-auto">
-          <button data-tab="orchestrator" class="tab-btn px-3 py-1 rounded-lg font-medium transition">Orquestrador</button>
-          <button data-tab="terminal" class="tab-btn px-3 py-1 rounded-lg font-medium transition">Terminal</button>
-          <button data-tab="files" class="tab-btn px-3 py-1 rounded-lg font-medium transition">Arquivos</button>
-          <button data-tab="diff" class="tab-btn px-3 py-1 rounded-lg font-medium transition flex items-center gap-1">
-            Git Diff
-            <span id="diff-badge" class="text-[10px] font-mono px-1.5 rounded-full bg-emerald-400/15 text-emerald-300">limpo</span>
+      <!-- ABAS -->
+      <div class="h-11 glass-panel border-b border-white/10 px-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-xl border border-white/10 text-xs">
+          <button data-tab="mission" class="tab-btn px-3 py-1 rounded-lg font-medium">Mission Control</button>
+          <button data-tab="terminal" class="tab-btn px-3 py-1 rounded-lg font-medium">Terminal</button>
+          <button data-tab="files" class="tab-btn px-3 py-1 rounded-lg font-medium">Arquivos</button>
+          <button data-tab="diff" class="tab-btn px-3 py-1 rounded-lg font-medium flex items-center gap-1">
+            Git Diff <span id="diff-pill" class="text-[10px] font-mono px-1.5 rounded-full bg-emerald-400/15 text-emerald-300">limpo</span>
           </button>
         </div>
-
-        <div class="flex items-center gap-1.5">
-          <button id="btn-split-view" class="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 flex items-center gap-1.5 transition" title="Dividir tela">
-            <span>◫</span>
-            <span class="hidden xl:inline">Split</span>
-          </button>
-          <button id="btn-refresh-ws" class="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 hover:text-sky-300 transition" title="Sincronizar workspace, Git, CLIs e Skills">
-            ↻
-          </button>
+        <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+          <span id="active-editor-pill" class="hidden lg:inline text-sky-300"></span>
+          <button id="btn-refresh" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200">↻</button>
         </div>
       </div>
 
-      <!-- Conteúdo Principal -->
-      <div id="workspace-body" class="flex-1 flex min-h-0 overflow-hidden"></div>
-
-      <!-- Rodapé -->
-      <footer class="h-7 glass-panel border-t border-white/10 px-3.5 flex items-center justify-between text-[11px] font-mono text-slate-400 shrink-0 gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="flex items-center gap-1.5 text-emerald-300 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="footer-mode-txt">Conectado à IDE</span>
-          </span>
-          <span id="footer-skills" class="hidden sm:inline text-slate-400 truncate">Skills: carregando...</span>
-        </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <span id="footer-cli-status" class="hidden lg:inline text-slate-400"></span>
-          <span id="footer-tokens" class="text-slate-200">~0 tok reais</span>
-        </div>
-      </footer>
+      <!-- CONTEÚDO DA ABA -->
+      <div id="main-body" class="flex-1 flex flex-col min-h-0 overflow-hidden"></div>
     </main>
   </div>
 
-  <!-- MODAL: Configurar Agentes & Rotas -->
-  <div id="modal-manage-agents" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md hidden items-center justify-center z-50 p-4">
-    <div class="glass-panel border border-white/15 rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-fade">
-      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
+  <!-- DRAWER DE DETALHE -->
+  <div id="modal-detail" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="glass-panel rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-bold text-white">⚙️ Agentes Ativos & Regras do Auto-Router</h2>
-          <p class="text-[11px] text-slate-300/80">Escolha quais agentes fazem parte da sua equipe e qual nível de complexidade cada um assume.</p>
+          <h3 id="detail-title" class="text-sm font-bold text-white">Detalhe da Etapa</h3>
+          <p id="detail-sub" class="text-[11px] font-mono text-slate-400"></p>
         </div>
-        <button id="btn-close-manage" class="text-slate-400 hover:text-white transition p-1">✕</button>
+        <button id="btn-close-detail" class="text-slate-400 hover:text-white px-2 py-1">✕</button>
       </div>
-      <div id="manage-agents-list" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
-      <div class="px-5 py-3 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 bg-slate-950/40">
-        <span class="text-[11px] font-mono text-slate-400">Use <code class="text-sky-300">{prompt}</code> no comando CLI.</span>
-        <button id="btn-save-manage" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Salvar Agentes & Rotas</button>
-      </div>
+      <pre id="detail-body" class="flex-1 overflow-auto p-4 font-mono text-xs text-slate-200 whitespace-pre-wrap select-text"></pre>
     </div>
   </div>
 
-  <!-- MODAL: Command Palette -->
-  <div id="modal-cmd-palette" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md hidden items-start justify-center pt-20 z-50 p-4">
-    <div class="glass-panel border border-white/15 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-fade">
-      <div class="px-4 py-3 border-b border-white/10 flex items-center gap-2.5">
-        <span class="text-sky-300">🔍</span>
-        <input id="input-cmd-search" type="text" placeholder="Digite um comando, aba ou agente..." class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" />
-        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-300">ESC</span>
+  <!-- MODAL DE AGENTES -->
+  <div id="modal-manage" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">⚙️ Agentes Ativos & Comandos CLI</h3>
+        <button id="btn-close-manage" class="text-slate-400 hover:text-white px-2 py-1">✕</button>
       </div>
-      <div id="cmd-palette-list" class="max-h-72 overflow-y-auto p-2 space-y-1"></div>
+      <div id="manage-list" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+      <div class="px-4 py-3 border-t border-white/10 flex justify-end">
+        <button id="btn-save-manage" class="px-4 py-1.5 rounded-xl bg-sky-400 text-slate-950 text-xs font-bold">Salvar</button>
+      </div>
     </div>
   </div>
-
-  <!-- MODAL: Matricular Novo Agente -->
-  <div id="modal-new-agent" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md hidden items-center justify-center z-50 p-4">
-    <div class="glass-panel border border-white/15 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-fade">
-      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-bold text-white">Matricular Novo Agente</h2>
-          <p class="text-[11px] text-slate-300/80">Integre qualquer CLI local ou modelo ao Auto-Router da IDE</p>
-        </div>
-        <button id="btn-close-modal" class="text-slate-400 hover:text-white transition p-1">✕</button>
-      </div>
-
-      <form id="form-new-agent" class="p-5 space-y-3.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-200 mb-1">Nome do Agente</label>
-            <input id="new-name" type="text" required placeholder="Ex: Nemotron" class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-200 mb-1">Nível no Auto-Router</label>
-            <select id="new-tier" class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/15 text-xs text-sky-300 focus:outline-none focus:border-sky-400">
-              <option value="simples">⚡ Simples (Rápido / Leve)</option>
-              <option value="media" selected>⚖️ Média (Implementação / Rotas)</option>
-              <option value="complexa">🧠 Complexa (Arquitetura / Alto Contexto)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-200 mb-1">Especialidade</label>
-            <input id="new-role" type="text" required placeholder="Ex: Testes / Refactor" class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-200 mb-1">Modelo</label>
-            <input id="new-model" type="text" required value="omniroute/auto • fast" class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-sky-400" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-200 mb-1">Comando CLI Real (use <code class="text-sky-300">{prompt}</code>)</label>
-          <input id="new-cmd" type="text" required value='opencode run -m omniroute/auto "{prompt}"' class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/15 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-400" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-200 mb-1.5">Avatar Pixel Art</label>
-          <div class="grid grid-cols-5 gap-2" id="mascot-picker"></div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-          <button type="button" id="btn-cancel-modal" class="px-3.5 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/10 transition">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-400 text-slate-950 hover:bg-sky-300 transition">Adicionar Agente</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    const vscodeApi = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
-    const IS_REAL = Boolean(vscodeApi);
-    function postHost(msg) { if (vscodeApi) vscodeApi.postMessage(msg); }
-
-    const SFX = {
-      enabled: true,
-      synth: null,
-      init() {
-        if (this.synth || typeof Tone === 'undefined') return;
-        try {
-          this.synth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: 'triangle' },
-            envelope: { attack: 0.006, decay: 0.09, sustain: 0.02, release: 0.09 },
-            volume: -16
-          }).toDestination();
-        } catch {}
-      },
-      play(type) {
-        if (!this.enabled || typeof Tone === 'undefined') return;
-        try {
-          if (Tone.context.state !== 'running') Tone.start();
-          this.init();
-          if (!this.synth) return;
-          const now = Tone.now();
-          if (type === 'pet') { this.synth.triggerAttackRelease('E5', '32n', now); this.synth.triggerAttackRelease('A5', '32n', now + 0.06); }
-          else if (type === 'click') { this.synth.triggerAttackRelease('C5', '64n', now); }
-          else if (type === 'step') { this.synth.triggerAttackRelease('G4', '32n', now); this.synth.triggerAttackRelease('B4', '32n', now + 0.05); }
-          else if (type === 'done') { this.synth.triggerAttackRelease('C5', '32n', now); this.synth.triggerAttackRelease('E5', '32n', now + 0.07); this.synth.triggerAttackRelease('G5', '16n', now + 0.14); }
-          else if (type === 'alert') { this.synth.triggerAttackRelease('F4', '16n', now); this.synth.triggerAttackRelease('D4', '16n', now + 0.09); }
-        } catch {}
-      }
+    const vscode = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+    const post = (m) => vscode && vscode.postMessage(m);
+    const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const nowTime = () => { const d = new Date(); return `${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`; };
+    const fmtTok = (n) => {
+      const v = Number(n || 0);
+      if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
+      if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
+      return String(v);
     };
 
-    function getPetSVG(type, size = 60, uid = 'p', status = 'idle') {
-      const isHappy = status === 'done';
-      const isAlert = status === 'alert';
-      const isWork = status === 'working';
+    function getPetSVG(type, size = 40) {
       const svgs = {
-        claude: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="6" y="28" width="20" height="2" fill="#000" fill-opacity="0.35"/><rect x="6" y="7" width="20" height="14" fill="#D97757"/><rect x="6" y="7" width="20" height="2" fill="#F2A488"/><rect x="7" y="7" width="9" height="1" fill="#FCD3C4"/><rect x="3" y="12" width="3" height="5" fill="#D97757"/><rect x="26" y="12" width="3" height="5" fill="#D97757"/><rect x="6" y="18" width="20" height="3" fill="#B85B3E"/><rect x="7" y="21" width="3" height="6" fill="#D97757"/><rect x="11" y="21" width="3" height="6" fill="#D97757"/><rect x="18" y="21" width="3" height="6" fill="#D97757"/><rect x="22" y="21" width="3" height="6" fill="#D97757"/><rect x="7" y="15" width="2" height="1" fill="#FDA4AF" fill-opacity="${isHappy ? '0.95' : '0.5'}"/><rect x="23" y="15" width="2" height="1" fill="#FDA4AF" fill-opacity="${isHappy ? '0.95' : '0.5'}"/>${isHappy ? `<rect x="9" y="12" width="1" height="1" fill="#0f172a"/><rect x="10" y="11" width="2" height="1" fill="#0f172a"/><rect x="12" y="12" width="1" height="1" fill="#0f172a"/><rect x="19" y="12" width="1" height="1" fill="#0f172a"/><rect x="20" y="11" width="2" height="1" fill="#0f172a"/><rect x="22" y="12" width="1" height="1" fill="#0f172a"/>` : `<g class="clawd-eye"><rect x="9" y="11" width="3" height="4" fill="#0f172a"/><rect x="20" y="11" width="3" height="4" fill="#0f172a"/><rect x="9" y="11" width="1" height="1" fill="${isWork ? '#38BDF8' : '#FFF'}"/><rect x="20" y="11" width="1" height="1" fill="${isWork ? '#38BDF8' : '#FFF'}"/></g>`}</svg>`,
-        deepseek: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="5" y="28" width="21" height="2" fill="#000" fill-opacity="0.35"/><g class="codex-ring"><rect x="8" y="2" width="2" height="1" fill="#BAE6FD"/><rect x="15" y="2" width="2" height="1" fill="#BAE6FD"/><rect x="10" y="3" width="5" height="1" fill="#38BDF8"/><rect x="12" y="4" width="1" height="3" fill="#38BDF8"/></g><rect x="7" y="8" width="11" height="2" fill="#819CFF"/><rect x="5" y="9" width="15" height="2" fill="#6380FF"/><rect x="3" y="11" width="18" height="7" fill="#4D6BFE"/><rect x="4" y="18" width="17" height="3" fill="#3B56E6"/><rect x="3" y="18" width="12" height="3" fill="#E0E7FF"/><rect x="4" y="21" width="11" height="2" fill="#C7D2FE"/><rect x="6" y="20" width="1" height="2" fill="#94A3B8"/><rect x="9" y="20" width="1" height="2" fill="#94A3B8"/><rect x="12" y="20" width="1" height="2" fill="#94A3B8"/><rect x="13" y="21" width="5" height="3" fill="#3147C9"/><rect x="21" y="15" width="4" height="4" fill="#4D6BFE"/><rect x="24" y="12" width="4" height="4" fill="#4D6BFE"/><rect x="25" y="9" width="4" height="3" fill="#6380FF"/><rect x="27" y="8" width="3" height="2" fill="#819CFF"/><rect x="26" y="16" width="4" height="3" fill="#3B56E6"/>${isHappy ? `<rect x="5" y="14" width="1" height="1" fill="#0f172a"/><rect x="6" y="13" width="2" height="1" fill="#0f172a"/><rect x="8" y="14" width="1" height="1" fill="#0f172a"/>` : `<g class="clawd-eye"><rect x="5" y="13" width="4" height="4" fill="#0f172a"/><rect x="5" y="13" width="2" height="2" fill="#FFF"/><rect x="8" y="16" width="1" height="1" fill="#60A5FA"/></g>`}</svg>`,
-        gemini: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="9" y="28" width="14" height="2" fill="#000" fill-opacity="0.35"/><g class="codex-ring"><rect x="26" y="4" width="1" height="3" fill="#38BDF8"/><rect x="25" y="5" width="3" height="1" fill="#38BDF8"/><rect x="5" y="22" width="1" height="3" fill="#C084FC"/><rect x="4" y="23" width="3" height="1" fill="#C084FC"/></g><g class="gemini-spark"><rect x="15" y="2" width="2" height="3" fill="#4285F4"/><rect x="15" y="25" width="2" height="3" fill="#38BDF8"/><rect x="2" y="14" width="3" height="2" fill="#4285F4"/><rect x="27" y="14" width="3" height="2" fill="#38BDF8"/><rect x="14" y="5" width="4" height="3" fill="#5383F5"/><rect x="14" y="22" width="4" height="3" fill="#4DA9F8"/><rect x="5" y="13" width="3" height="4" fill="#5383F5"/><rect x="24" y="13" width="3" height="4" fill="#4DA9F8"/><rect x="12" y="8" width="8" height="3" fill="#7C7CF2"/><rect x="12" y="19" width="8" height="3" fill="#6E8CF2"/><rect x="8" y="11" width="4" height="8" fill="#7C7CF2"/><rect x="20" y="11" width="4" height="8" fill="#6E8CF2"/><rect x="10" y="10" width="12" height="10" fill="#A78BFA"/><rect x="11" y="11" width="10" height="8" fill="#DDD6FE"/><rect x="12" y="12" width="8" height="6" fill="#F5F3FF"/><rect x="14" y="13" width="4" height="4" fill="#FFF"/><g class="clawd-eye"><rect x="13" y="14" width="1" height="2" fill="#312E81"/><rect x="18" y="14" width="1" height="2" fill="#312E81"/></g></g></svg>`,
-        codex: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="8" y="28" width="16" height="2" fill="#000" fill-opacity="0.35"/><rect x="11" y="4" width="10" height="2" fill="#818CF8"/><rect x="8" y="5" width="4" height="3" fill="#60A5FA"/><rect x="20" y="5" width="4" height="3" fill="#A5B4FC"/><rect x="5" y="8" width="4" height="4" fill="#60A5FA"/><rect x="23" y="8" width="4" height="4" fill="#818CF8"/><rect x="4" y="12" width="4" height="7" fill="#3B82F6"/><rect x="24" y="12" width="4" height="7" fill="#818CF8"/><rect x="5" y="19" width="4" height="4" fill="#60A5FA"/><rect x="23" y="19" width="4" height="4" fill="#6366F1"/><rect x="8" y="22" width="4" height="3" fill="#60A5FA"/><rect x="20" y="22" width="4" height="3" fill="#818CF8"/><rect x="11" y="24" width="10" height="2" fill="#60A5FA"/><rect x="11" y="9" width="10" height="12" fill="#0f172a"/><rect x="12" y="10" width="8" height="10" fill="#1e293b"/><rect class="codex-ring" x="14" y="13" width="4" height="4" fill="${isAlert ? '#FBBF24' : isHappy ? '#34D399' : '#93C5FD'}"/><rect x="15" y="14" width="2" height="2" fill="#FFF"/></svg>`,
-        opencode: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="6" y="28" width="20" height="2" fill="#000" fill-opacity="0.35"/><rect x="5" y="4" width="22" height="23" fill="#1e293b"/><rect x="6" y="5" width="20" height="21" fill="#F1F5F9"/><rect x="6" y="5" width="20" height="2" fill="#FFF"/><rect x="6" y="24" width="20" height="2" fill="#94A3B8"/><rect x="21" y="6" width="3" height="1" fill="${isAlert ? '#FBBF24' : isWork ? '#38BDF8' : '#34D399'}"/><rect x="10" y="9" width="12" height="13" fill="#0f172a"/><rect x="12" y="15" width="8" height="5" fill="${isAlert ? '#FBBF24' : '#64748B'}"/><g class="clawd-eye"><rect x="12" y="11" width="2" height="2" fill="${isAlert ? '#FBBF24' : '#38BDF8'}"/><rect x="18" y="11" width="2" height="2" fill="${isAlert ? '#FBBF24' : '#38BDF8'}"/></g></svg>`
+        deepseek: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="3" y="11" width="18" height="8" fill="#4D6BFE"/><rect x="5" y="9" width="14" height="2" fill="#819CFF"/><rect x="3" y="18" width="12" height="3" fill="#E0E7FF"/><rect x="21" y="14" width="5" height="4" fill="#4D6BFE"/><rect x="25" y="10" width="4" height="4" fill="#6380FF"/><rect x="6" y="13" width="3" height="3" fill="#0f172a"/><rect x="6" y="13" width="1" height="1" fill="#fff"/></svg>`,
+        opencode: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="5" width="20" height="21" fill="#F1F5F9"/><rect x="10" y="9" width="12" height="13" fill="#0f172a"/><rect x="12" y="11" width="2" height="2" fill="#38BDF8"/><rect x="18" y="11" width="2" height="2" fill="#38BDF8"/><rect x="12" y="16" width="8" height="4" fill="#64748B"/></svg>`,
+        gemini: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="15" y="3" width="2" height="26" fill="#4285F4"/><rect x="3" y="15" width="26" height="2" fill="#38BDF8"/><rect x="10" y="10" width="12" height="12" fill="#A78BFA"/><rect x="13" y="13" width="6" height="6" fill="#fff"/></svg>`,
+        claude: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="8" width="20" height="13" fill="#D97757"/><rect x="9" y="12" width="3" height="3" fill="#0f172a"/><rect x="20" y="12" width="3" height="3" fill="#0f172a"/><rect x="7" y="21" width="3" height="5" fill="#D97757"/><rect x="22" y="21" width="3" height="5" fill="#D97757"/></svg>`,
+        codex: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="6" width="20" height="20" fill="#60A5FA"/><rect x="11" y="11" width="10" height="10" fill="#0f172a"/><rect x="14" y="14" width="4" height="4" fill="#93C5FD"/></svg>`
       };
       return svgs[type] || svgs.deepseek;
     }
 
-    const TIER_META = {
-      simples:  { label: '⚡ Simples',  cls: 'bg-emerald-400/15 text-emerald-300 border-emerald-400/35' },
-      media:    { label: '⚖️ Média',    cls: 'bg-sky-400/15 text-sky-300 border-sky-400/35' },
-      complexa: { label: '🧠 Complexa', cls: 'bg-purple-400/15 text-purple-200 border-purple-400/35' }
-    };
-
-    function analyzeTaskLocally(task) {
-      const text = String(task || '').trim();
-      const lower = text.toLowerCase();
-      const words = text ? text.split(/\s+/).length : 0;
-      const fileCount = Object.keys(state.files || {}).length;
-      let score = 0;
-      const reasons = [];
-
-      const complexRegex = /\b(arquitetura|refator\w*|refactor\w*|migra\w*|seguran\w*|security|vulnerab\w*|performance|otimiz\w*|debug\w*|investiga\w*|engenharia reversa|multi|sistema completo|orquestr\w*|banco de dados|schema|autentic\w*|deploy|ci\/cd|concorr\w*|async|race condition)/i;
-      const mediumRegex = /\b(criar|criad\w*|implementa\w*|componente\w*|endpoint\w*|rota\w*|api|teste\w*|unit\w*|integra\w*|integre|hook\w*|modal\w*|crud|formul[aá]rio\w*|validar|valid[aá]\w*|feature\w*|funcionalidade\w*)/i;
-      const simpleRegex = /\b(corrigir typo|renome\w*|explica\w*|resum\w*|comentario\w*|css|cor|cores?|padding|margem|texto|titulo\w*|pequeno|simples|rapido|r[aá]pido|format\w*|lint)\b/i;
-
-      if (complexRegex.test(lower)) { score += 3; reasons.push('raciocínio profundo/arquitetura'); }
-      if (mediumRegex.test(lower))  { score += 1.5; reasons.push('implementação de código'); }
-      if (simpleRegex.test(lower) && !complexRegex.test(lower)) { score -= 1.5; reasons.push('ajuste direto e leve'); }
-      if (words >= 28) { score += 2; reasons.push('prompt extenso'); }
-      else if (words >= 12) { score += 1; }
-      if (fileCount >= 25 && score >= 1.5) { score += 1; reasons.push(`projeto amplo (${fileCount} arquivos)`); }
-
-      let tier = 'simples';
-      if (score >= 3) tier = 'complexa';
-      else if (score >= 1.2) tier = 'media';
-
-      return {
-        tier,
-        agent: pickAgentForTier(tier),
-        reason: reasons.length ? reasons.join(' • ') : (tier === 'simples' ? 'tarefa leve, agente rápido resolve' : 'equilíbrio velocidade/contexto')
-      };
-    }
-
-    function pickAgentForTier(tier) {
-      const enabled = getEnabledAgents();
-      const isAvailable = (a) => {
-        const bin = (a.cliBin || a.cmdTemplate.split(' ')[0]).toLowerCase();
-        return state.cliStatus[bin] !== false;
-      };
-      const exactAvail = enabled.find(a => a.tier === tier && isAvailable(a));
-      if (exactAvail) return exactAvail;
-      const exact = enabled.find(a => a.tier === tier);
-      if (exact) return exact;
-
-      const order = tier === 'complexa' ? ['complexa', 'media', 'simples']
-        : tier === 'media' ? ['media', 'simples', 'complexa'] : ['simples', 'media', 'complexa'];
-      for (const t of order) {
-        const found = enabled.find(a => a.tier === t && isAvailable(a));
-        if (found) return found;
-      }
-      return enabled.find(isAvailable) || enabled[0];
-    }
-
     const DEFAULT_AGENTS = [
-      {
-        id: 'deepseek', enabled: true, tier: 'simples', name: 'DeepSeek', role: 'Rápido • Tarefas Leves',
-        model: 'V4.1 Flash Free • fast', cmdTemplate: 'opencode run -m opencode/deepseek-v4.1-flash-free "{prompt}"',
-        cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', skills: ['ponytail'], contextLimit: 128000,
-        xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para tarefas rápidas',
-        bubble: '', pendingCmd: '', quips: ['Agente rápido de plantão!', 'Zero API paga, 100% velocidade!', 'Auto-Router me aciona nas tarefas diretas!'], logs: []
-      },
-      {
-        id: 'opencode', enabled: true, tier: 'media', name: 'OpenCode', role: 'OmniRoute • Implementação',
-        model: 'omniroute/auto • balanced', cmdTemplate: 'opencode run -m omniroute/auto "{prompt}"',
-        cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', skills: ['delegate-omniroute', 'lean-build'], contextLimit: 200000,
-        xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para features & rotas',
-        bubble: '', pendingCmd: '', quips: ['OmniRoute balanceando a equipe!', 'Cuido das implementações médias e fallback!'], logs: []
-      },
-      {
-        id: 'gemini', enabled: true, tier: 'complexa', name: 'Gemini', role: 'Alto Contexto • Arquitetura',
-        model: 'Nemotron 3.5 Super Free • high', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-super-vl-free "{prompt}"',
-        cliBin: 'opencode', mascot: 'gemini', color: '#a78bfa', status: 'idle', skills: ['investigate-first', 'safe-refactor'], contextLimit: 128000,
-        xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para tarefas complexas',
-        bubble: '', pendingCmd: '', quips: ['Arquitetura e debug pesado é comigo!', 'Conectado ao editor e às skills da IDE.'], logs: []
-      },
-      {
-        id: 'openrouter', enabled: false, tier: 'media', name: 'OpenRouter', role: 'Multi-Modelos • Free/Pro',
-        model: 'openrouter/auto', cmdTemplate: 'opencode run -m openrouter/auto "{prompt}"',
-        cliBin: 'opencode', mascot: 'opencode', color: '#f472b6', status: 'idle', skills: ['delegate-omniroute'], contextLimit: 200000,
-        xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Desativado',
-        bubble: '', pendingCmd: '', quips: ['Centenas de modelos via OpenRouter!'], logs: []
-      },
-      {
-        id: 'claude', enabled: false, tier: 'complexa', name: 'Claude Code', role: 'Direção • Arquiteto',
-        model: 'Claude CLI • high', cmdTemplate: 'claude -p "{prompt}"',
-        cliBin: 'claude', mascot: 'claude', color: '#D97757', status: 'idle', skills: ['ponytail-review'], contextLimit: 200000,
-        xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Desativado',
-        bubble: '', pendingCmd: '', quips: ['Claw\'d na área!'], logs: []
-      },
-      {
-        id: 'codex', enabled: false, tier: 'media', name: 'Codex', role: 'Qualidade • Revisor',
-        model: 'Codex CLI • high', cmdTemplate: 'codex "{prompt}"',
-        cliBin: 'codex', mascot: 'codex', color: '#60a5fa', status: 'idle', skills: ['testing-pyramid'], contextLimit: 128000,
-        xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Desativado',
-        bubble: '', pendingCmd: '', quips: ['Codex pronto!'], logs: []
-      }
+      { id: 'deepseek', enabled: true, tier: 'simples', name: 'DeepSeek', role: 'Rápido • Execução', cmdTemplate: 'opencode run -m opencode/deepseek-v4.1-flash-free "{prompt}"', cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
+      { id: 'opencode', enabled: true, tier: 'media', name: 'OpenCode', role: 'OmniRoute • Balanceado', cmdTemplate: 'opencode run -m omniroute/auto "{prompt}"', cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
+      { id: 'gemini', enabled: true, tier: 'complexa', name: 'Gemini', role: 'Arquitetura • Revisão', cmdTemplate: 'gemini -p "{prompt}"', cliBin: 'gemini', mascot: 'gemini', color: '#a78bfa', status: 'idle', tokensUsed: 0, maxContext: 1000000, runs: 0, lastDuration: 0 },
+      { id: 'claude', enabled: false, tier: 'complexa', name: 'Claude', role: 'Direção', cmdTemplate: 'claude -p "{prompt}"', cliBin: 'claude', mascot: 'claude', color: '#D97757', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
+      { id: 'codex', enabled: false, tier: 'media', name: 'Codex', role: 'Revisor', cmdTemplate: 'codex "{prompt}"', cliBin: 'codex', mascot: 'codex', color: '#60a5fa', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 }
     ];
 
-    const STAGES = ['Classificar', 'Rotear Agente', 'Executar CLI', 'Git Diff'];
+    const PHASES = ['Planejar', 'Executar', 'Validar', 'Revisar', 'Entregar'];
 
     const state = {
-      workspacePath: IS_REAL ? 'carregando...' : 'abra no Antigravity (v4.1)',
+      workspacePath: '...',
       branch: '',
       activeEditorFile: '',
       immersionActive: true,
+      omniOnline: false,
       cliStatus: {},
-      omniRouteOnline: false,
-      providerTelemetry: null,
-      exactTokensTotal: 0,
-      installedSkills: [],
-      agents: loadSavedAgents(),
+      skills: [],
+      forcedSkills: [],
+      agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
       activeAgentId: 'deepseek',
-      activeTab: 'orchestrator',
-      selectedExecutorId: 'auto',
-      selectedModelOverride: 'auto',
-      availableModels: [
-        'opencode/deepseek-v4.1-flash-free',
-        'opencode/nemotron-3.5-super-vl-free',
-        'opencode/nemotron-3.5-lightning-free',
-        'opencode/mimo-v2.6-flash-free',
-        'omniroute/auto',
-        'openrouter/auto'
-      ],
-      lastRouteDecision: null,
-      draftTask: '',
-      splitView: false,
-      deskVisible: true,
-      isPipelineRunning: false,
-      currentStage: 0,
-      cycle: 0,
-      elapsedSec: 0,
-      runStartTime: 0,
-      timerInterval: null,
-      selectedFile: '',
+      activeTab: 'mission',
+      executorMode: 'auto',
+      running: false,
+      stage: -1,
+      objective: 'Aguardando tarefa',
+      activeSkillsRun: [],
+      elapsed: 0,
+      timer: null,
+      steps: [],
+      deliveries: [],
+      activities: [],
+      proof: null,
+      termLogs: [],
       files: {},
+      selectedFile: '',
       diffText: '',
-      diffStats: { add: 0, del: 0, files: 0 },
-      runHistory: [],
-      orchLogs: []
+      diffStats: { add: 0, del: 0, files: 0 }
     };
 
-    function loadSavedAgents() {
-      try {
-        const raw = localStorage.getItem('creche_agentes_v30');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) return parsed;
-        }
-      } catch {}
-      return JSON.parse(JSON.stringify(DEFAULT_AGENTS));
+    const enabledAgents = () => { const list = state.agents.filter(a => a.enabled); return list.length ? list : [state.agents[0]]; };
+    const findAgent = (id) => state.agents.find(a => a.id === id) || enabledAgents()[0];
+    const persistAgents = () => post({ type: 'saveConfig', agents: state.agents.map(a => ({ ...a, status: 'idle' })) });
+
+    function openDetail(title, sub, body) {
+      document.getElementById('detail-title').textContent = title;
+      document.getElementById('detail-sub').textContent = sub;
+      document.getElementById('detail-body').textContent = body || '(sem saída registrada)';
+      const m = document.getElementById('modal-detail');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
 
-    function saveAgents() {
-      try {
-        const slim = state.agents.map(a => ({
-          id: a.id, enabled: a.enabled, tier: a.tier || 'media', name: a.name, role: a.role,
-          model: a.model, cmdTemplate: a.cmdTemplate, cliBin: a.cliBin || a.cmdTemplate.split(' ')[0],
-          mascot: a.mascot, color: a.color, status: 'idle', skills: a.skills || [], contextLimit: a.contextLimit || 128000,
-          xp: a.xp || 0, tokensUsed: a.tokensUsed || 0, exactTokens: a.exactTokens || 0, runs: a.runs || 0, lastDuration: a.lastDuration || 0,
-          summary: a.summary, bubble: '', pendingCmd: '', quips: a.quips || [], logs: []
-        }));
-        localStorage.setItem('creche_agentes_v30', JSON.stringify(slim));
-        if (IS_REAL) postHost({ type: 'saveConfig', agents: slim });
-      } catch {}
-    }
-
-    function getEnabledAgents() {
-      const list = state.agents.filter(a => a.enabled);
-      return list.length ? list : [state.agents[0]];
-    }
-
-    function getAgent(id) {
-      const enabled = getEnabledAgents();
-      return enabled.find(a => a.id === id) || enabled[0];
-    }
-
-    function ensureValidSelection() {
-      const enabled = getEnabledAgents();
-      if (!enabled.some(a => a.id === state.activeAgentId)) state.activeAgentId = enabled[0].id;
-      if (state.selectedExecutorId !== 'auto' && !enabled.some(a => a.id === state.selectedExecutorId)) {
-        state.selectedExecutorId = 'auto';
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-    function safeColor(color, fallback = '#38bdf8') {
-      return /^#[0-9a-fA-F]{3,8}$/.test(String(color || '')) ? String(color) : fallback;
-    }
-    function formatElapsed(sec) { return `${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, '0')}s`; }
-    function formatTokens(n) { return !n ? '0' : (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n)); }
-    function getLevel(xp) { return Math.floor((xp || 0) / 10) + 1; }
-    function isDangerousCmd(cmd) { return /\b(rm\s+-rf|git\s+push\s+.*--force|git\s+reset\s+--hard|del\s+\/[sfq]|remove-item\s+.*-recurse|drop\s+table|shutdown|format\s+[a-z]:)/i.test(cmd); }
-    function nowTimeStr() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`; }
-
-    let lastAccentKey = '';
-    let liveRefreshTimer = null;
-
-    function appendLogNode(container, text, opts = {}) {
-      if (!container) return;
-      const empty = container.querySelector('.log-empty');
-      if (empty) empty.remove();
-      const row = document.createElement('div');
-      if (opts.kind === 'orch') {
-        row.className = 'flex items-start gap-2.5 text-xs font-mono leading-relaxed';
-        const time = document.createElement('span');
-        time.className = 'text-slate-500 shrink-0';
-        time.textContent = opts.time || '';
-        const name = document.createElement('span');
-        name.className = 'w-24 shrink-0 font-semibold truncate';
-        name.style.color = safeColor(opts.color);
-        name.textContent = opts.agent || '';
-        const body = document.createElement('span');
-        body.className = 'text-slate-200 break-words whitespace-pre-wrap';
-        body.textContent = text;
-        row.append(time, name, body);
-      } else {
-        row.className = opts.type === 'warn' ? 'text-amber-300 whitespace-pre-wrap'
-          : opts.type === 'cmd' ? 'text-white' : 'text-slate-200 whitespace-pre-wrap';
-        row.textContent = (opts.type === 'cmd' ? '❯ ' : '') + text;
-      }
-      container.appendChild(row);
-      while (container.children.length > 250) container.removeChild(container.firstElementChild);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    function scheduleLiveRefresh() {
-      if (liveRefreshTimer) return;
-      liveRefreshTimer = setTimeout(() => {
-        liveRefreshTimer = null;
-        renderPetDesk();
-        renderSidebar();
-        renderHeader();
-      }, 500);
-    }
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const styles = {
-        info: 'border-sky-400/40 text-sky-200',
-        success: 'border-emerald-400/40 text-emerald-200',
-        warn: 'border-amber-400/50 text-amber-200',
-        error: 'border-rose-400/50 text-rose-200',
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto glass-panel px-3.5 py-2 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 animate-fade ${styles[type] || styles.info}`;
-      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-current"></span><span>${escapeHtml(msg)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 250); }, 3200);
-    }
-
-    function copyTextFallback(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast('Copiado!', 'success'); } catch {}
-      ta.remove();
-    }
-
-    window.addEventListener('message', (event) => {
-      const msg = event.data;
-      if (!msg || !msg.type) return;
-
-      if (msg.type === 'initData') {
-        if (msg.workspacePath) state.workspacePath = msg.workspacePath;
-        if (typeof msg.branch === 'string') state.branch = msg.branch;
-        if (typeof msg.activeEditorFile === 'string') state.activeEditorFile = msg.activeEditorFile;
-        if (typeof msg.immersionActive === 'boolean') state.immersionActive = msg.immersionActive;
-        if (msg.cliStatus) state.cliStatus = msg.cliStatus;
-        if (typeof msg.omniRouteOnline === 'boolean') state.omniRouteOnline = msg.omniRouteOnline;
-        if (msg.providerTelemetry) state.providerTelemetry = msg.providerTelemetry;
-        if (msg.tokenStats && typeof msg.tokenStats.totalExact === 'number') state.exactTokensTotal = msg.tokenStats.totalExact;
-        if (Array.isArray(msg.installedSkills)) state.installedSkills = msg.installedSkills;
-        if (Array.isArray(msg.availableModels) && msg.availableModels.length) state.availableModels = msg.availableModels;
-        if (Array.isArray(msg.savedAgents) && msg.savedAgents.length) {
-          const byId = new Map(DEFAULT_AGENTS.map(d => [d.id, d]));
-          const merged = msg.savedAgents.map(a => {
-            const def = byId.get(a.id) || {};
-            const mergedAgent = { ...def, ...a, tier: a.tier || def.tier || 'media', skills: Array.isArray(a.skills) ? a.skills : (def.skills || []), contextLimit: a.contextLimit || def.contextLimit || 128000, exactTokens: a.exactTokens || 0, status: 'idle', logs: [], bubble: '', pendingCmd: '' };
-            if (mergedAgent.id === 'gemini' && mergedAgent.cmdTemplate === 'gemini -p "{prompt}"') {
-              mergedAgent.cmdTemplate = def.cmdTemplate;
-              mergedAgent.cliBin = def.cliBin;
-              mergedAgent.model = def.model;
-            }
-            return mergedAgent;
-          });
-          const existingIds = new Set(merged.map(a => a.id));
-          DEFAULT_AGENTS.forEach(d => { if (!existingIds.has(d.id)) merged.push(JSON.parse(JSON.stringify(d))); });
-          state.agents = merged;
-        }
-        if (msg.files) {
-          state.files = msg.files;
-          const keys = Object.keys(msg.files);
-          if (keys.length && !state.files[state.selectedFile]) state.selectedFile = keys[0];
-        }
-        if (typeof msg.diffText === 'string') {
-          state.diffText = msg.diffText;
-          state.diffStats = msg.diffStats || { add: 0, del: 0, files: 0 };
-        }
-        ensureValidSelection();
-        renderAll();
-      }
-
-      if (msg.type === 'activeEditorChanged') {
-        state.activeEditorFile = msg.file || '';
-        renderHeader();
-      }
-
-      if (msg.type === 'immersionChanged') {
-        state.immersionActive = Boolean(msg.active);
-        renderHeader();
-      }
-
-      if (msg.type === 'focusAgent') {
-        if (msg.agentId) { state.activeAgentId = msg.agentId; renderAll(); }
-      }
-
-      if (msg.type === 'tokenTelemetry') {
-        const ag = state.agents.find(a => a.id === msg.agentId);
-        if (ag && msg.exactTokens > 0) {
-          ag.exactTokens = (ag.exactTokens || 0) + msg.exactTokens;
-          state.exactTokensTotal = (state.exactTokensTotal || 0) + msg.exactTokens;
-          renderHeader();
-        }
-      }
-
-      if (msg.type === 'workspaceUpdate') {
-        if (msg.files) {
-          state.files = msg.files;
-          const keys = Object.keys(msg.files);
-          if (keys.length && !state.files[state.selectedFile]) state.selectedFile = keys[0];
-        }
-        if (typeof msg.diffText === 'string') {
-          state.diffText = msg.diffText;
-          state.diffStats = msg.diffStats || { add: 0, del: 0, files: 0 };
-        }
-        if (typeof msg.branch === 'string') state.branch = msg.branch;
-        if (typeof msg.omniRouteOnline === 'boolean') state.omniRouteOnline = msg.omniRouteOnline;
-        if (msg.cliStatus) state.cliStatus = msg.cliStatus;
-        if (Array.isArray(msg.installedSkills)) state.installedSkills = msg.installedSkills;
-        if (Array.isArray(msg.availableModels) && msg.availableModels.length) state.availableModels = msg.availableModels;
-        renderAll();
-      }
-
-      if (msg.type === 'modelRotated') {
-        const ag = state.agents.find(a => a.id === msg.agentId);
-        if (ag) ag.bubble = `Trocando → ${msg.toModel.split('/').pop()}`;
-        state.orchLogs.push({
-          time: nowTimeStr(),
-          agent: 'Rotação',
-          color: '#38bdf8',
-          text: `🔄 Modelo ${msg.fromModel} falhou → alternando automaticamente para ${msg.toModel}`
-        });
-        SFX.play('step');
-        renderAll();
-      }
-
-      if (msg.type === 'routeChosen') {
-        const ag = state.agents.find(a => a.id === msg.agentId);
-        state.currentStage = 2;
-        state.lastRouteDecision = { tier: msg.tier, reason: msg.reason, agentName: ag ? ag.name : msg.agentId, fallback: Boolean(msg.isFallback) };
-        if (ag) {
-          state.activeAgentId = ag.id;
-          ag.status = 'working';
-          ag.bubble = msg.isFallback ? 'Assumindo fallback!' : `Assumi (${msg.tier})!`;
-          ag.summary = msg.task || ag.summary;
-        }
-        state.orchLogs.push({
-          time: nowTimeStr(),
-          agent: 'Auto-Router',
-          color: '#34d399',
-          text: `${msg.isFallback ? '↪ Fallback ativado: ' : '⚡ Rota escolhida: '}${ag ? ag.name : msg.agentId} [${msg.tier}] — ${msg.reason}`
-        });
-        SFX.play('step');
-        renderAll();
-      }
-
-      if (msg.type === 'processOutput') {
-        const ag = state.agents.find(a => a.id === msg.agentId);
-        if (!ag) return;
-        const rawText = String(msg.text || '').replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, '');
-        ag.tokensUsed = (ag.tokensUsed || 0) + Math.max(1, Math.ceil(rawText.length / 4));
-        const lines = rawText.split(/\r?\n/).filter(Boolean);
-        const termBox = document.getElementById('term-box-' + ag.id);
-        const orchBox = msg.source === 'orchestrator' ? document.getElementById('orch-log-box') : null;
-        lines.forEach(line => {
-          const logEntry = { type: msg.isErr ? 'warn' : 'out', text: line };
-          ag.logs.push(logEntry);
-          appendLogNode(termBox, line, { type: logEntry.type });
-          if (msg.source === 'orchestrator') {
-            const orchEntry = { time: nowTimeStr(), agent: ag.name, color: msg.isErr ? '#fbbf24' : ag.color, text: line };
-            state.orchLogs.push(orchEntry);
-            appendLogNode(orchBox, line, { kind: 'orch', time: orchEntry.time, agent: orchEntry.agent, color: orchEntry.color });
-          }
-        });
-        if (ag.logs.length > 250) ag.logs = ag.logs.slice(-250);
-        if (state.orchLogs.length > 250) state.orchLogs = state.orchLogs.slice(-250);
-        if (lines.length) ag.summary = lines[lines.length - 1].slice(0, 68);
-        scheduleLiveRefresh();
-      }
-
-      if (msg.type === 'processDone') {
-        const ag = state.agents.find(a => a.id === msg.agentId);
-        const durSec = state.runStartTime ? Math.max(1, Math.round((Date.now() - state.runStartTime) / 1000)) : 0;
-
-        if (ag) {
-          ag.status = msg.ok ? 'done' : 'alert';
-          ag.runs = (ag.runs || 0) + 1;
-          ag.lastDuration = durSec;
-          ag.xp = (ag.xp || 0) + (msg.ok ? 5 : 1);
-          ag.bubble = msg.ok ? `Feito em ${durSec}s ✨` : `Erro (exit ${msg.code})`;
-          ag.summary = msg.ok ? `Concluído em ${durSec}s` : `Falhou (exit ${msg.code})`;
-          ag.logs.push({ type: msg.ok ? 'out' : 'warn', text: msg.ok ? `✓ Concluído em ${durSec}s (exit 0).` : `✕ Encerrado com código ${msg.code}.` });
-        }
-
-        if (msg.source === 'orchestrator' && !msg.willFallback) {
-          const anyStillWorking = state.agents.some(a => a.status === 'working');
-          if (!anyStillWorking) {
-            stopOrchTimer();
-            state.isPipelineRunning = false;
-          }
-          state.currentStage = msg.ok ? STAGES.length : 2;
-          state.runHistory.unshift({
-            time: nowTimeStr(),
-            agent: ag ? ag.name : 'Agente',
-            tier: state.lastRouteDecision ? state.lastRouteDecision.tier : (ag ? ag.tier : 'media'),
-            color: ag ? ag.color : '#38bdf8',
-            ok: msg.ok, duration: durSec, tokens: ag ? ag.tokensUsed : 0,
-            summary: msg.taskSummary || (ag ? ag.summary : '')
-          });
-          if (state.runHistory.length > 20) state.runHistory.pop();
-          state.orchLogs.push({
-            time: nowTimeStr(),
-            agent: ag ? ag.name : 'Sistema',
-            color: msg.ok ? '#34d399' : '#fbbf24',
-            text: msg.ok ? `Concluído em ${durSec}s.${msg.validationSummary ? ' ' + msg.validationSummary : ''}` : `Encerrado com código ${msg.code}.`
-          });
-          SFX.play(msg.ok ? 'done' : 'alert');
-          showToast(msg.ok ? `${ag ? ag.name : 'Agente'} concluiu em ${durSec}s!` : `${ag ? ag.name : 'Agente'} retornou erro (${msg.code}).`, msg.ok ? 'success' : 'error');
-        }
-
-        saveAgents();
-        renderAll();
-        setTimeout(() => { if (ag && ag.status === 'done') { ag.bubble = ''; renderPetDesk(); } }, 3500);
-      }
-    });
-
-    function updateAmbientGlow() {
-      const a = getAgent(state.activeAgentId);
-      const color = safeColor(a && a.color);
-      const glow = document.getElementById('ambient-glow');
-      if (glow && a) {
-        glow.style.background = `radial-gradient(circle at 68% 18%, ${color}28, transparent 52%)`;
-      }
-      if (IS_REAL && a) {
-        const key = `${a.id}|${a.name}|${a.status}|${color}`;
-        if (key !== lastAccentKey) {
-          lastAccentKey = key;
-          postHost({ type: 'syncAgentAccent', color, name: a.name, status: a.status });
-        }
-      }
-    }
-
-    function renderPetDesk() {
-      const enabled = getEnabledAgents();
-      const stage = document.getElementById('pet-stage');
-      const working = enabled.filter(a => a.status === 'working').length;
-      const alerts = enabled.filter(a => a.status === 'alert').length;
-      document.getElementById('desk-status').textContent = `${working} trabalhando • ${alerts} alerta • ${enabled.length} no habitat`;
-
-      const routeBanner = document.getElementById('habitat-route-banner');
-      if (routeBanner) {
-        if (state.lastRouteDecision) {
-          routeBanner.textContent = `• Última rota: ${state.lastRouteDecision.agentName} (${state.lastRouteDecision.tier}) — ${state.lastRouteDecision.reason}`;
-        } else {
-          routeBanner.textContent = '• Auto-Router conectado ao Explorer, Editor e Sidebar da IDE';
-        }
-      }
-
-      stage.innerHTML = enabled.map(a => {
-        const isActive = a.id === state.activeAgentId;
-        const tm = TIER_META[a.tier || 'media'] || TIER_META.media;
-        const animClass = a.status === 'working' ? 'pet-working' : a.status === 'alert' ? 'pet-alert' : a.status === 'done' ? 'pet-done' : 'pet-idle';
-        const statusBadge =
-          a.status === 'alert' ? `<span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-amberAccent text-slate-950 font-bold text-xs flex items-center justify-center animate-bounce shadow-lg">!</span>`
-          : a.status === 'done' ? `<span class="absolute -top-2 -right-1 text-sm animate-pulse">✨</span>`
-          : a.status === 'idle' ? `<span class="absolute -top-1 right-0 text-[10px] font-mono text-sky-200/70 anim-zzz pointer-events-none">Zzz</span>`
-          : `<span class="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-sky-300 animate-ping"></span>`;
-        const bubbleHtml = a.bubble
-          ? `<div class="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap max-w-[190px] truncate px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-white/20 text-[10px] font-medium text-white shadow-xl z-20 animate-fade">${escapeHtml(a.bubble)}</div>`
-          : '';
-        const xpPct = ((a.xp || 0) % 10) * 10;
-
-        return `
-          <div data-pet-id="${escapeHtml(a.id)}" class="pet-card relative shrink-0 w-40 rounded-2xl px-2.5 py-2 flex flex-col items-center cursor-pointer transition-all group ${
-            isActive ? 'bg-white/10 ring-1 ring-white/25 shadow-[0_8px_24px_rgba(0,0,0,0.3)]' : 'hover:bg-white/5'
-          }">
-            ${bubbleHtml}
-            <div class="w-full flex items-center justify-between mb-1">
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-slate-950/60 text-slate-300">Lv.${getLevel(a.xp)}</span>
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-full border ${tm.cls}">${tm.label}</span>
-            </div>
-            <div class="relative mb-1">
-              ${statusBadge}
-              <div class="${animClass} transition-transform group-hover:scale-110 drop-shadow-[0_8px_12px_rgba(0,0,0,0.45)]">
-                ${getPetSVG(a.mascot, 62, 'desk_' + a.id, a.status)}
-              </div>
-              <div class="pet-fx-slot pointer-events-none absolute top-0 left-1/2"></div>
-            </div>
-            <div class="w-24 h-1 rounded-full bg-slate-900/70 mb-1 overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-500" style="width:${Math.max(10, xpPct)}%; background:${safeColor(a.color)}"></div>
-            </div>
-            <div class="text-xs font-bold text-white leading-tight">${escapeHtml(a.name)}</div>
-            <div class="text-[10px] text-slate-300/80 truncate max-w-full">${escapeHtml(a.role)}</div>
-          </div>
-        `;
-      }).join('');
-
-      stage.querySelectorAll('.pet-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const agent = getAgent(card.dataset.petId);
-          state.activeAgentId = agent.id;
-          const prevLv = getLevel(agent.xp);
-          agent.xp = (agent.xp || 0) + 1;
-          const newLv = getLevel(agent.xp);
-          SFX.play(newLv > prevLv ? 'done' : 'pet');
-          if (newLv > prevLv) showToast(`${agent.name} subiu para o Nível ${newLv}! ⭐`, 'success');
-
-          const fxSlot = card.querySelector('.pet-fx-slot');
-          if (fxSlot) {
-            const fx = document.createElement('span');
-            fx.className = 'absolute text-sm anim-float-up';
-            fx.textContent = newLv > prevLv ? '⭐' : '❤️';
-            fxSlot.appendChild(fx);
-            setTimeout(() => fx.remove(), 1100);
-          }
-
-          const quip = agent.quips[Math.floor(Math.random() * agent.quips.length)];
-          agent.bubble = quip;
-          saveAgents();
-          renderAll();
-          clearTimeout(agent._bubbleTimer);
-          agent._bubbleTimer = setTimeout(() => { if (agent.bubble === quip) { agent.bubble = ''; renderPetDesk(); } }, 2800);
-        });
-      });
-    }
-
-    function renderSidebar() {
-      const enabled = getEnabledAgents();
-      const list = document.getElementById('session-list');
-      const statusLabel = {
-        idle: { txt: 'pronto', cls: 'text-slate-400' },
-        working: { txt: 'rodando...', cls: 'text-sky-300 font-semibold animate-pulse' },
-        alert: { txt: 'alerta', cls: 'text-amber-300 font-semibold' },
-        done: { txt: 'ok ✓', cls: 'text-emerald-300' }
-      };
-
-      list.innerHTML = enabled.map(a => {
-        const isActive = a.id === state.activeAgentId;
-        const st = statusLabel[a.status] || statusLabel.idle;
-        const tm = TIER_META[a.tier || 'media'] || TIER_META.media;
-        const bin = (a.cliBin || a.cmdTemplate.split(' ')[0]).toLowerCase();
-        const hasBin = state.cliStatus[bin];
-        const binBadge = typeof hasBin === 'boolean'
-          ? (hasBin
-              ? `<span class="text-[9px] font-mono px-1.5 rounded-full bg-emerald-400/15 text-emerald-300">${escapeHtml(bin)} ✓</span>`
-              : `<span class="text-[9px] font-mono px-1.5 rounded-full bg-rose-400/15 text-rose-300">${escapeHtml(bin)} ✕</span>`)
-          : '';
-        const cardCls = a.status === 'alert'
-          ? 'card-alert border-amber-400/70 bg-amber-400/10'
-          : isActive
-            ? 'border-sky-400/50 bg-white/10 shadow-[0_6px_20px_rgba(56,189,248,0.12)]'
-            : 'border-white/10 bg-white/5 hover:bg-white/10';
-
-        return `
-          <div data-agent-id="${escapeHtml(a.id)}" class="agent-card p-2.5 rounded-2xl border cursor-pointer transition-all ${cardCls}">
-            <div class="flex items-center gap-2.5 mb-1.5">
-              <div class="w-10 h-10 rounded-xl bg-slate-950/60 border border-white/10 flex items-center justify-center shrink-0">
-                ${getPetSVG(a.mascot, 36, 'side_' + a.id, a.status)}
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-xs font-bold text-white truncate">${escapeHtml(a.name)}</span>
-                  <span class="text-[10px] font-mono ${st.cls} shrink-0">${st.txt}</span>
-                </div>
-                <div class="flex items-center gap-1 mt-0.5">
-                  <span class="text-[9px] font-mono px-1.5 rounded-full border ${tm.cls}">${tm.label}</span>
-                  ${binBadge}
-                </div>
-              </div>
-            </div>
-            <p class="text-[11px] text-slate-300/80 truncate mb-1.5">${escapeHtml(a.summary)}</p>
-            ${(() => {
-              const used = (a.exactTokens || 0) > 0 ? a.exactTokens : (a.tokensUsed || 0);
-              const limit = a.contextLimit || 128000;
-              const pct = Math.min(100, Math.round((used / limit) * 100));
-              const barColor = pct > 85 ? 'bg-rose-400' : pct > 60 ? 'bg-amber-400' : 'bg-emerald-400';
-              return `
-                <div class="mb-1.5">
-                  <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mb-0.5">
-                    <span>${pct}% ctx</span>
-                    <span>${formatTokens(used)} / ${formatTokens(limit)}</span>
-                  </div>
-                  <div class="w-full h-1.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/5">
-                    <div class="h-full ${barColor} transition-all duration-300" style="width:${Math.max(pct, used > 0 ? 3 : 0)}%"></div>
-                  </div>
-                </div>
-              `;
-            })()}
-            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
-              <span>${a.runs || 0} exec.</span>
-              <span>~${formatTokens(a.tokensUsed || 0)} tok</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      list.querySelectorAll('.agent-card').forEach(card => {
-        card.addEventListener('click', () => {
-          SFX.play('click');
-          state.activeAgentId = card.dataset.agentId;
-          closeMobileSidebar();
-          renderAll();
-        });
-      });
-    }
-
-    function renderHeader() {
-      const a = getAgent(state.activeAgentId);
-      const enabled = getEnabledAgents();
-      updateAmbientGlow();
-
+    function renderTopAndSidebar() {
       document.getElementById('workspace-path').textContent = state.workspacePath;
       document.getElementById('workspace-branch').textContent = state.branch ? `(${state.branch})` : '';
-      document.getElementById('active-editor-name').textContent = state.activeEditorFile || 'nenhum arquivo aberto';
-      document.getElementById('footer-mode-txt').textContent = IS_REAL ? 'Conectado à IDE' : 'Preview Visual';
+      document.getElementById('active-editor-pill').textContent = state.activeEditorFile ? `📝 ${state.activeEditorFile}` : '';
+      document.getElementById('diff-pill').textContent = state.diffStats.files ? `+${state.diffStats.add}/-${state.diffStats.del}` : 'limpo';
 
-      const immBtn = document.getElementById('btn-immersion');
-      const immDot = document.getElementById('immersion-dot');
-      const immLbl = document.getElementById('immersion-label');
-      if (state.immersionActive) {
-        immBtn.className = 'flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-purple-400/20 border border-purple-400/50 text-purple-100 transition';
-        immDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
-        immLbl.textContent = '✨ Imersão ON';
-      } else {
-        immBtn.className = 'flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition';
-        immDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-        immLbl.textContent = '✨ Imersão OFF';
-      }
-
-      const omniDot = document.getElementById('omni-dot');
-      const omniLabel = document.getElementById('omni-label');
       const omniBtn = document.getElementById('btn-omniroute');
-      if (state.omniRouteOnline) {
-        omniDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
-        omniLabel.textContent = 'OmniRoute ON';
-        omniBtn.className = 'flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-200 transition';
-      } else {
-        omniDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-        omniLabel.textContent = 'OmniRoute OFF';
-        omniBtn.className = 'flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition';
-      }
+      omniBtn.textContent = state.omniOnline ? '● OmniRoute ON' : '○ OmniRoute OFF';
+      omniBtn.className = state.omniOnline
+        ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 font-mono'
+        : 'text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 font-mono';
 
-      document.getElementById('active-title').textContent = state.activeTab === 'orchestrator' && state.selectedExecutorId === 'auto'
-        ? '⚡ Auto-Router de Agentes (Alternância Automática)'
-        : `${a.name} (${a.role})`;
-      document.getElementById('active-dot').style.backgroundColor = state.selectedExecutorId === 'auto' && state.activeTab === 'orchestrator' ? '#34d399' : safeColor(a.color);
-
-      const badge = document.getElementById('active-badge');
-      const badgeMap = {
-        alert: { text: 'ALERTA', cls: 'bg-amber-400/15 text-amber-300 border-amber-400/40' },
-        working: { text: 'EXECUTANDO', cls: 'bg-sky-400/15 text-sky-300 border-sky-400/40 animate-pulse' },
-        done: { text: 'CONCLUÍDO', cls: 'bg-emerald-400/15 text-emerald-300 border-emerald-400/40' },
-        idle: { text: 'PRONTO', cls: 'bg-purple-400/15 text-purple-200 border-purple-400/30' }
-      };
-      const bm = badgeMap[a.status] || badgeMap.idle;
-      badge.textContent = bm.text;
-      badge.className = `hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full border ${bm.cls}`;
-
-      const diffBadge = document.getElementById('diff-badge');
-      if (diffBadge) diffBadge.textContent = state.diffStats.files > 0 ? `+${state.diffStats.add}/-${state.diffStats.del}` : 'limpo';
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        const active = btn.dataset.tab === state.activeTab;
-        btn.className = `tab-btn px-3 py-1 rounded-lg font-medium transition flex items-center gap-1 ${
-          active ? 'bg-white/15 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-        }`;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === state.activeTab;
+        b.className = `tab-btn px-3 py-1 rounded-lg font-medium flex items-center gap-1 ${active ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}`;
       });
 
-      const totalTokens = enabled.reduce((acc, ag) => acc + (ag.tokensUsed || 0), 0);
-      const pt = state.providerTelemetry;
-      const omniInfo = pt && pt.omniOnline && pt.omniModelsCount ? ` • Omni:${pt.omniModelsCount}m` : '';
-      const orInfo = pt && pt.openRouter && pt.openRouter.configured && pt.openRouter.usage !== null
-        ? ` • OR:$${pt.openRouter.usage.toFixed(3)}` : '';
-      const tokLabel = state.exactTokensTotal > 0
-        ? `${formatTokens(state.exactTokensTotal)} reais (${formatTokens(totalTokens)} est.)`
-        : `~${formatTokens(totalTokens)} tok`;
-      document.getElementById('footer-tokens').textContent = `${tokLabel} • ${enabled.length} agentes${omniInfo}${orInfo}`;
+      const list = enabledAgents();
+      const totalTok = list.reduce((sum, a) => sum + (a.tokensUsed || 0), 0);
+      document.getElementById('cli-summary-badge').textContent = `~${fmtTok(totalTok)} tok`;
 
-      const skillsEl = document.getElementById('footer-skills');
-      skillsEl.textContent = state.installedSkills.length
-        ? `Skills (${state.installedSkills.length}): ${state.installedSkills.slice(0, 6).join(', ')}${state.installedSkills.length > 6 ? '...' : ''}`
-        : (IS_REAL ? 'Skills: nenhuma em ~/.gemini/config/skills' : 'Skills: conecte no Antigravity');
-
-      const cliKeys = Object.keys(state.cliStatus || {});
-      document.getElementById('footer-cli-status').textContent = cliKeys.length
-        ? cliKeys.map(k => `${k}:${state.cliStatus[k] ? '✓' : '✕'}`).join(' ')
-        : '';
-    }
-
-    function buildApprovalBanner(agent) {
-      if (!agent.pendingCmd) return '';
-      return `
-        <div class="mx-3.5 mt-3 p-3 rounded-2xl bg-amber-400/10 border border-amber-400/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade shrink-0">
-          <div class="flex items-start gap-2.5">
-            <span class="text-lg leading-none">⚠️</span>
-            <div>
-              <div class="text-xs font-semibold text-amber-300">Trava de Segurança • Agente ${escapeHtml(agent.name)} quer rodar comando sensível</div>
-              <div class="text-xs text-white font-mono mt-1 bg-slate-950/70 px-2.5 py-1 rounded-lg border border-white/10 inline-block">${escapeHtml(agent.pendingCmd)}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button data-approve="${escapeHtml(agent.id)}" class="btn-approve px-3.5 py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-semibold text-xs hover:bg-emerald-300 transition">Aprovar</button>
-            <button data-deny="${escapeHtml(agent.id)}" class="btn-deny px-3.5 py-1.5 rounded-xl bg-white/10 text-slate-200 hover:text-rose-300 font-medium text-xs transition">Bloquear</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function buildRoutePreviewHtml() {
-      if (state.selectedExecutorId !== 'auto') {
-        const manualAg = getAgent(state.selectedExecutorId);
-        return `<span class="text-[11px] font-mono text-sky-300">Manual → <strong>${escapeHtml(manualAg.name)}</strong> (${escapeHtml(manualAg.model)})</span>`;
-      }
-      if (!state.draftTask.trim()) {
-        const simple = pickAgentForTier('simples');
-        const med = pickAgentForTier('media');
-        const comp = pickAgentForTier('complexa');
-        return `<span class="text-[11px] font-mono text-slate-300">⚡ Auto: <span class="text-emerald-300">Simples→${escapeHtml(simple.name)}</span> • <span class="text-sky-300">Média→${escapeHtml(med.name)}</span> • <span class="text-purple-300">Complexa→${escapeHtml(comp.name)}</span></span>`;
-      }
-      const preview = analyzeTaskLocally(state.draftTask);
-      const tm = TIER_META[preview.tier];
-      return `
-        <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-          <span class="px-2 py-0.5 rounded-full border ${tm.cls}">${tm.label}</span>
-          <span class="text-white">→ vai acionar <strong style="color:${safeColor(preview.agent.color)}">${escapeHtml(preview.agent.name)}</strong></span>
-          <span class="text-slate-400 hidden md:inline">(${escapeHtml(preview.reason)})</span>
-        </div>
-      `;
-    }
-
-    function buildOrchestratorView(activeAgent) {
-      const enabled = getEnabledAgents();
-      const stagesHtml = STAGES.map((st, idx) => {
-        const done = idx < state.currentStage;
-        const current = idx === state.currentStage && state.isPipelineRunning;
-        const cls = done ? 'text-emerald-300 border-emerald-400/35 bg-emerald-400/15'
-          : current ? 'text-white border-sky-400 bg-sky-400/25 font-semibold'
-          : 'text-slate-400 border-white/10 bg-white/5';
-        return `<span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${cls} whitespace-nowrap">${done ? '✓' : current ? '▸' : '○'} ${st}</span>`;
-      }).join('<span class="text-slate-500 text-xs">→</span>');
-
-      const historyHtml = state.runHistory.length ? state.runHistory.map(h => {
-        const tm = TIER_META[h.tier || 'media'] || TIER_META.media;
-        return `
-          <div class="flex items-center justify-between gap-2 text-xs font-mono py-1.5 border-b border-white/5 last:border-b-0">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="${h.ok ? 'text-emerald-300' : 'text-amber-300'}">${h.ok ? '✓' : '✕'}</span>
-              <span class="font-semibold shrink-0" style="color:${safeColor(h.color)}">${escapeHtml(h.agent)}</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded-full border ${tm.cls} shrink-0">${tm.label}</span>
-              <span class="text-slate-300 truncate">${escapeHtml(h.summary)}</span>
-            </div>
-            <span class="text-[10px] text-slate-400 shrink-0">${h.duration}s • ~${formatTokens(h.tokens)} tok</span>
-          </div>
-        `;
-      }).join('') : `<div class="text-[11px] font-mono text-slate-400">Nenhuma execução ainda. Digite uma tarefa abaixo para o Auto-Router acionar o agente ideal.</div>`;
-
-      const logsHtml = state.orchLogs.length ? state.orchLogs.map(l => `
-        <div class="flex items-start gap-2.5 text-xs font-mono leading-relaxed">
-          <span class="text-slate-500 shrink-0">${l.time}</span>
-          <span class="w-24 shrink-0 font-semibold truncate" style="color:${safeColor(l.color)}">${escapeHtml(l.agent)}</span>
-          <span class="text-slate-200 break-words whitespace-pre-wrap">${escapeHtml(l.text)}</span>
-        </div>
-      `).join('') : `<div class="text-xs font-mono text-slate-400 log-empty">Pronto em <span class="text-sky-300">${escapeHtml(state.workspacePath)}</span>${state.activeEditorFile ? ` • Contexto do editor: <span class="text-emerald-300">${escapeHtml(state.activeEditorFile)}</span>` : ''}.</div>`;
-
-      const executorOptions = `
-        <option value="auto" ${state.selectedExecutorId === 'auto' ? 'selected' : ''}>⚡ Auto-Router (Alterna agente por tarefa)</option>
-        ${enabled.map(a => `<option value="${escapeHtml(a.id)}" ${state.selectedExecutorId === a.id ? 'selected' : ''}>Manual: ${escapeHtml(a.name)} [${(TIER_META[a.tier || 'media'] || TIER_META.media).label}]</option>`).join('')}
-      `;
-
-      return `
-        <div class="flex-1 flex flex-col min-h-0 min-w-0">
-          ${buildApprovalBanner(activeAgent)}
-
-          <div class="px-4 py-2 border-b border-white/10 bg-white/[0.03] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono shrink-0">
-            <div class="flex items-center gap-2.5">
-              <span class="px-2 py-0.5 rounded-full font-semibold ${state.isPipelineRunning ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-emerald-400/15 text-emerald-300 border border-emerald-400/35'}">${state.isPipelineRunning ? 'EXECUTANDO' : 'PRONTO'}</span>
-              <span id="orch-timer" class="text-slate-200">${formatElapsed(state.elapsedSec)}</span>
-              <span class="text-slate-400">execução #${state.cycle}</span>
-            </div>
-            <div class="flex items-center gap-2 overflow-x-auto">${stagesHtml}</div>
-            <div class="flex items-center gap-2">
-              ${state.isPipelineRunning ? `<button id="btn-stop-orch" class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 hover:bg-rose-500/30 transition">■ Parar</button>` : ''}
-              <button id="btn-clear-orch" class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 hover:text-white transition">Limpar</button>
-            </div>
-          </div>
-
-          <div class="flex-1 min-h-0 flex gap-3 p-3.5 overflow-hidden">
-            <div class="flex-1 min-w-0 flex flex-col gap-3 min-h-0">
-              <div class="glass-card rounded-2xl p-3 border border-sky-400/25 shrink-0">
-                <div class="flex items-center justify-between text-[11px] font-mono mb-1">
-                  <span class="font-bold text-sky-300">${escapeHtml(activeAgent.name)} <span class="text-slate-400 font-normal">• ${escapeHtml(activeAgent.model)}</span></span>
-                  <span class="text-slate-400">${activeAgent.status === 'working' ? '⚡ gerando resposta...' : `${activeAgent.lastDuration || 0}s`}</span>
-                </div>
-                <div class="text-xs font-mono text-slate-200 truncate">${escapeHtml(activeAgent.summary)}</div>
-                ${activeAgent.status === 'working' ? '<div class="mt-2 w-full h-1 rounded-full bg-slate-900 overflow-hidden"><div class="h-full w-1/2 bg-gradient-to-r from-sky-400 to-purple-400 animate-pulse rounded-full"></div></div>' : ''}
-              </div>
-
-              <div class="glass-card rounded-2xl p-3 shrink-0 max-h-36 overflow-y-auto">
-                <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Plano & Quem já entrou</span>
-                  <span class="text-[10px] font-mono text-slate-400">${state.runHistory.length} execuções</span>
-                </div>
-                ${historyHtml}
-              </div>
-
-              <div class="glass-card rounded-2xl p-3.5 flex-1 flex flex-col min-h-0">
-                <div class="flex items-center justify-between mb-2 shrink-0">
-                  <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Atividade Ao Vivo</span>
-                  <span class="text-[10px] font-mono text-slate-400">Execução paralela isolada + Rotação</span>
-                </div>
-                <div id="orch-log-box" class="flex-1 overflow-y-auto space-y-1.5 pr-1 select-text">${logsHtml}</div>
-              </div>
-            </div>
-
-            <aside class="hidden lg:flex w-56 shrink-0 glass-card rounded-2xl p-3 flex-col overflow-y-auto">
-              <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-white/10">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Equipe</span>
-                <span class="text-[10px] font-mono text-slate-400">${enabled.length}/${state.agents.length}</span>
-              </div>
-              ${['DIREÇÃO|complexa|text-amber-300','ENGENHARIA|media|text-sky-300','VELOCIDADE|simples|text-emerald-300'].map(spec => {
-                const [lbl, tier, clr] = spec.split('|');
-                const items = state.agents.filter(a => a.tier === tier);
-                if (!items.length) return '';
-                const activeCount = items.filter(a => a.status === 'working').length;
-                const rows = items.map(a => {
-                  const stTxt = a.status === 'working' ? '<span class="text-sky-300 animate-pulse">⚡ em ação</span>'
-                    : a.status === 'done' ? `<span class="text-emerald-300">✓ ${a.lastDuration || 0}s</span>`
-                    : a.enabled ? '<span class="text-slate-400">pronto</span>' : '<span class="text-slate-600">banco</span>';
-                  return `<button type="button" data-focus-agent="${a.id}" class="w-full flex items-center justify-between gap-1.5 py-1 px-1.5 rounded-lg hover:bg-white/5 text-left transition"><span class="text-[11px] font-mono ${a.enabled ? 'text-slate-200' : 'text-slate-500'} truncate">${escapeHtml(a.name)}</span><span class="text-[10px] font-mono shrink-0">${stTxt}</span></button>`;
-                }).join('');
-                return `<div class="mb-2.5"><div class="flex items-center justify-between text-[10px] font-mono font-bold ${clr} px-1.5 mb-0.5"><span>· ${lbl}</span><span class="text-slate-500">${activeCount > 0 ? `${activeCount} em ação` : `${items.filter(x => x.enabled).length} ativos`}</span></div>${rows}</div>`;
-              }).join('')}
-            </aside>
-          </div>
-
-          <form id="form-orchestrator" class="p-3.5 border-t border-white/10 glass-panel shrink-0 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex flex-wrap items-center gap-2">
-                <select id="select-executor" class="px-3 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-emerald-300 focus:outline-none focus:border-sky-400">
-                  ${executorOptions}
-                </select>
-                <select id="select-model" title="Escolher modelo específico" class="px-3 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-400 max-w-[230px]">
-                  <option value="auto" ${state.selectedModelOverride === 'auto' ? 'selected' : ''}>Modelo: Padrão do Agente</option>
-                  ${state.availableModels.map(m => `<option value="${escapeHtml(m)}" ${state.selectedModelOverride === m ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
-                </select>
-              </div>
-              <div id="route-preview-slot" class="truncate">${buildRoutePreviewHtml()}</div>
-            </div>
-            <div class="flex items-center gap-2 bg-slate-950/65 border border-white/15 focus-within:border-sky-400 rounded-2xl px-3.5 py-2.5 transition">
-              <span class="text-sky-300 font-mono text-xs font-bold">❯</span>
-              <input id="input-orch-task" type="text" value="${escapeHtml(state.draftTask)}" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Descreva a tarefa (pode disparar várias em paralelo para agentes diferentes)..." />
-              <button type="submit" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-purple-400 hover:opacity-90 text-slate-950 text-xs font-bold transition">
-                Executar
-              </button>
-            </div>
-          </form>
-        </div>
-      `;
-    }
-
-    function buildTerminalView(agent) {
-      const logsHtml = agent.logs.length ? agent.logs.map(l => {
-        if (l.type === 'cmd') return `<div class="text-white"><span class="text-emerald-300 mr-2">❯</span>${escapeHtml(l.text)}</div>`;
-        if (l.type === 'warn') return `<div class="text-amber-300 whitespace-pre-wrap">${escapeHtml(l.text)}</div>`;
-        return `<div class="text-slate-200 whitespace-pre-wrap">${escapeHtml(l.text)}</div>`;
-      }).join('') : `<div class="text-slate-400 log-empty">Terminal real em ${escapeHtml(state.workspacePath)}. Digite qualquer comando.</div>`;
-
-      return `
-        <div class="flex-1 flex flex-col min-h-0 min-w-0">
-          ${buildApprovalBanner(agent)}
-          <div class="px-4 py-1.5 bg-white/[0.03] border-b border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-300 shrink-0">
-            <span>Terminal Real • ${escapeHtml(state.workspacePath)}</span>
-            <div class="flex items-center gap-2">
-              ${agent.status === 'working' ? `<button data-stop-agent="${escapeHtml(agent.id)}" class="btn-stop-agent px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40">■ Parar</button>` : ''}
-              <span class="text-slate-400">clear para limpar</span>
-            </div>
-          </div>
-          <div id="term-box-${escapeHtml(agent.id)}" class="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1.5 select-text">${logsHtml}</div>
-          <form data-term-agent="${escapeHtml(agent.id)}" class="p-3 border-t border-white/10 glass-panel shrink-0">
-            <div class="flex items-center gap-2 bg-slate-950/65 border border-white/15 focus-within:border-emerald-400 rounded-2xl px-3.5 py-2 transition">
-              <span class="text-emerald-300 font-mono text-xs font-bold">${escapeHtml(agent.name.toLowerCase())}&gt;</span>
-              <input type="text" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Digite um comando real..." />
-              <span class="w-1.5 h-3.5 bg-emerald-300 cursor-blink"></span>
-            </div>
-          </form>
-        </div>
-      `;
-    }
-
-    function buildFilesView() {
-      const names = Object.keys(state.files);
-      if (!names.length) return `<div class="flex-1 flex items-center justify-center text-xs font-mono text-slate-400 p-6">Nenhum arquivo carregado. Clique em ↻ no topo.</div>`;
-      const rawContent = state.files[state.selectedFile] || '';
-      const numberedLines = rawContent.split('\n').map((line, idx) =>
-        `<div class="flex hover:bg-white/5 px-2 rounded"><span class="w-8 shrink-0 text-slate-500 select-none text-right pr-3">${idx + 1}</span><span class="whitespace-pre-wrap break-all">${escapeHtml(line) || ' '}</span></div>`
-      ).join('');
-
-      return `
-        <div class="flex-1 flex flex-col md:flex-row min-h-0 min-w-0">
-          <div class="w-full md:w-64 border-b md:border-b-0 md:border-r border-white/10 bg-white/[0.02] p-3 overflow-y-auto shrink-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-2">Arquivos (${names.length})</div>
-            <div class="space-y-1 font-mono text-xs">
-              ${names.map(f => `
-                <button data-file="${escapeHtml(f)}" class="file-btn w-full text-left px-2.5 py-1.5 rounded-xl flex items-center gap-2 transition ${
-                  f === state.selectedFile ? 'bg-sky-400/15 text-sky-200 border border-sky-400/35' : 'text-slate-300 hover:bg-white/5'
-                }"><span>📄</span><span class="truncate">${escapeHtml(f)}</span></button>
-              `).join('')}
-            </div>
-          </div>
-          <div class="flex-1 flex flex-col min-h-0 min-w-0">
-            <div class="px-4 py-2 border-b border-white/10 text-xs font-mono text-slate-300 flex items-center justify-between gap-2">
-              <span class="truncate">${escapeHtml(state.selectedFile)}</span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-open-in-ide" class="px-2.5 py-0.5 rounded-lg bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/35 text-[11px] text-sky-200 transition">Abrir no Editor</button>
-                <button id="btn-copy-file" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] text-slate-200 transition">Copiar</button>
-              </div>
-            </div>
-            <div class="flex-1 p-3 overflow-auto font-mono text-xs text-slate-200 leading-relaxed select-text">${numberedLines}</div>
-          </div>
-        </div>
-      `;
-    }
-
-    function buildDiffView() {
-      const hasDiff = Boolean(state.diffText && state.diffText.trim());
-      const lines = hasDiff ? state.diffText.split(/\r?\n/) : [];
-      return `
-        <div class="flex-1 flex flex-col min-h-0 min-w-0 p-4 overflow-y-auto space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-white font-mono">Git Diff Real ${state.branch ? '(' + escapeHtml(state.branch) + ')' : ''}</h2>
-              <p class="text-xs text-slate-300">${hasDiff ? `${state.diffStats.files} arquivo(s) • +${state.diffStats.add} / -${state.diffStats.del}` : 'Nenhuma alteração pendente.'}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button id="btn-refresh-diff" class="px-3 py-1.5 rounded-xl bg-white/10 text-slate-200 hover:text-sky-200 text-xs transition">↻ Atualizar</button>
-              <button id="btn-accept-diff" ${!hasDiff ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-semibold text-xs hover:bg-emerald-300 transition disabled:opacity-40">Aceitar (git add -A)</button>
-              <button id="btn-revert-diff" ${!hasDiff ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-xl bg-white/10 text-slate-200 hover:text-rose-300 font-medium text-xs transition disabled:opacity-40">Reverter</button>
-            </div>
-          </div>
-          ${hasDiff ? `
-            <div class="glass-card rounded-2xl overflow-hidden font-mono text-xs select-text">
-              ${lines.map((line, i) => {
-                const cls = line.startsWith('+') && !line.startsWith('+++') ? 'bg-emerald-400/10 text-emerald-300'
-                  : line.startsWith('-') && !line.startsWith('---') ? 'bg-rose-400/10 text-rose-300'
-                  : line.startsWith('@@') || line.startsWith('diff --git') ? 'bg-purple-400/10 text-purple-200 font-semibold'
-                  : 'text-slate-300';
-                return `<div class="flex px-3 py-0.5 border-b border-white/5 last:border-b-0 ${cls}"><span class="w-8 shrink-0 text-slate-500 select-none">${i + 1}</span><span class="whitespace-pre-wrap break-all">${escapeHtml(line) || ' '}</span></div>`;
-              }).join('')}
-            </div>
-          ` : `<div class="glass-card rounded-2xl p-6 text-center text-xs font-mono text-slate-400">Working tree limpo.</div>`}
-        </div>
-      `;
-    }
-
-    function renderWorkspace() {
-      const body = document.getElementById('workspace-body');
-      const active = getAgent(state.activeAgentId);
-
-      if (state.activeTab === 'files') {
-        body.innerHTML = buildFilesView();
-        body.querySelectorAll('.file-btn').forEach(btn => btn.addEventListener('click', () => { SFX.play('click'); state.selectedFile = btn.dataset.file; renderWorkspace(); }));
-        document.getElementById('btn-copy-file')?.addEventListener('click', () => { SFX.play('click'); copyTextFallback(state.files[state.selectedFile] || ''); });
-        document.getElementById('btn-open-in-ide')?.addEventListener('click', () => {
-          SFX.play('step');
-          if (IS_REAL) postHost({ type: 'openFileInEditor', relPath: state.selectedFile });
-        });
-        return;
-      }
-
-      if (state.activeTab === 'diff') {
-        body.innerHTML = buildDiffView();
-        document.getElementById('btn-refresh-diff')?.addEventListener('click', () => { SFX.play('click'); if (IS_REAL) postHost({ type: 'refreshWorkspace' }); });
-        document.getElementById('btn-accept-diff')?.addEventListener('click', () => { SFX.play('done'); if (IS_REAL) postHost({ type: 'gitAccept' }); });
-        document.getElementById('btn-revert-diff')?.addEventListener('click', () => { SFX.play('alert'); if (IS_REAL) postHost({ type: 'gitRevert' }); });
-        return;
-      }
-
-      const primaryHtml = state.activeTab === 'orchestrator' ? buildOrchestratorView(active) : buildTerminalView(active);
-      const enabled = getEnabledAgents();
-      if (state.splitView && enabled.length > 1) {
-        const sec = enabled.find(a => a.id !== active.id) || active;
-        body.innerHTML = `
-          <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/10 min-h-0 min-w-0">
-            <div class="flex flex-col min-h-0 min-w-0">${primaryHtml}</div>
-            <div class="flex flex-col min-h-0 min-w-0">
-              <div class="px-3.5 py-1.5 bg-white/5 border-b border-white/10 flex items-center justify-between text-xs">
-                <span class="font-semibold" style="color:${safeColor(sec.color)}">${escapeHtml(sec.name)} • Terminal</span>
-                <span class="text-[10px] font-mono text-slate-400">Split View</span>
-              </div>
-              ${buildTerminalView(sec)}
-            </div>
-          </div>
-        `;
-      } else {
-        body.innerHTML = primaryHtml;
-      }
-
-      bindWorkspaceEvents();
-    }
-
-    function startOrchTimer() {
-      stopOrchTimer();
-      state.elapsedSec = 0;
-      state.runStartTime = Date.now();
-      state.timerInterval = setInterval(() => {
-        state.elapsedSec += 1;
-        const el = document.getElementById('orch-timer');
-        if (el) el.textContent = formatElapsed(state.elapsedSec);
-      }, 1000);
-    }
-
-    function stopOrchTimer() { if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; } }
-
-    function executeTerminalCommand(agent, cmd, approved = false) {
-      if (!cmd || !String(cmd).trim()) return;
-      if (!IS_REAL) { showToast('Abra o Habitat no Antigravity para executar comandos reais.', 'warn'); return; }
-      agent.logs.push({ type: 'cmd', text: cmd });
-      agent.status = 'working'; agent.bubble = 'Rodando...'; agent.summary = `$ ${cmd}`;
-      state.runStartTime = Date.now();
-      postHost({ type: 'runTerminalCmd', agentId: agent.id, cmd, approved: approved === true });
-      renderAll();
-    }
-
-    function bindWorkspaceEvents() {
-      document.getElementById('select-executor')?.addEventListener('change', (e) => {
-        state.selectedExecutorId = e.target.value;
-        if (e.target.value !== 'auto') state.activeAgentId = e.target.value;
-        renderAll();
-      });
-
-      document.getElementById('select-model')?.addEventListener('change', (e) => {
-        state.selectedModelOverride = e.target.value;
-        renderAll();
-      });
-
-      document.getElementById('input-orch-task')?.addEventListener('input', (e) => {
-        state.draftTask = e.target.value;
-        const slot = document.getElementById('route-preview-slot');
-        if (slot) slot.innerHTML = buildRoutePreviewHtml();
-      });
-
-      document.getElementById('btn-clear-orch')?.addEventListener('click', () => { state.orchLogs = []; renderWorkspace(); });
-
-      document.querySelectorAll('[data-focus-agent]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          SFX.play('click');
-          state.activeAgentId = btn.dataset.focusAgent;
-          renderAll();
-        });
-      });
-
-      document.getElementById('btn-stop-orch')?.addEventListener('click', () => {
-        if (IS_REAL) postHost({ type: 'stopAll' });
-        stopOrchTimer();
-        state.isPipelineRunning = false;
-        getEnabledAgents().forEach(a => { if (a.status === 'working') { a.status = 'idle'; a.bubble = 'Interrompido'; } });
-        renderAll();
-      });
-
-      document.querySelectorAll('.btn-stop-agent').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.stopAgent;
-          if (IS_REAL) postHost({ type: 'stopProcess', agentId: id });
-          const ag = getAgent(id);
-          ag.status = 'idle'; ag.bubble = 'Interrompido';
-          renderAll();
-        });
-      });
-
-      document.querySelectorAll('.btn-approve').forEach(btn => {
-        btn.addEventListener('click', () => {
-          SFX.play('done');
-          const a = getAgent(btn.dataset.approve);
-          const cmd = a.pendingCmd; a.pendingCmd = ''; a.status = 'idle';
-          executeTerminalCommand(a, cmd, true);
-        });
-      });
-
-      document.querySelectorAll('.btn-deny').forEach(btn => {
-        btn.addEventListener('click', () => {
-          SFX.play('alert');
-          const a = getAgent(btn.dataset.deny);
-          a.pendingCmd = ''; a.status = 'idle'; a.bubble = 'Bloqueado!';
-          a.logs.push({ type: 'warn', text: '✕ Execução bloqueada.' });
-          renderAll();
-        });
-      });
-
-      document.querySelectorAll('form[data-term-agent]').forEach(form => {
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const input = form.querySelector('input');
-          const cmd = input.value.trim();
-          if (!cmd) return;
-          const a = getAgent(form.dataset.termAgent);
-          input.value = '';
-          if (cmd.toLowerCase() === 'clear') { a.logs = []; renderAll(); return; }
-          if (isDangerousCmd(cmd)) {
-            SFX.play('alert');
-            a.status = 'alert'; a.pendingCmd = cmd; a.bubble = 'Posso rodar isso?!';
-            a.summary = `Aguardando aprovação: ${cmd}`;
-            showToast('Trava de segurança acionada!', 'warn');
-            renderAll();
-            return;
-          }
-          executeTerminalCommand(a, cmd);
-        });
-      });
-
-      document.getElementById('form-orchestrator')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('input-orch-task');
-        const task = input.value.trim();
-        if (!task) return;
-
-        const decision = state.selectedExecutorId === 'auto'
-          ? analyzeTaskLocally(task)
-          : { tier: getAgent(state.selectedExecutorId).tier || 'media', agent: getAgent(state.selectedExecutorId), reason: 'selecionado manualmente' };
-
-        if (!IS_REAL) {
-          state.lastRouteDecision = { tier: decision.tier, reason: decision.reason, agentName: decision.agent.name };
-          state.activeAgentId = decision.agent.id;
-          decision.agent.bubble = `Escolhido (${decision.tier})!`;
-          SFX.play('step');
-          showToast(`Auto-Router escolheu o agente ${decision.agent.name} (${decision.tier}).`, 'info');
-          renderAll();
-          return;
-        }
-
-        input.value = '';
-        state.draftTask = '';
-        state.isPipelineRunning = true;
-        state.cycle += 1;
-        state.currentStage = 1;
-        state.orchLogs.push({ time: nowTimeStr(), agent: 'Você', color: '#e2e8f0', text: `❯ ${task}` });
-        SFX.play('step');
-        startOrchTimer();
-        renderAll();
-
-        postHost({
-          type: 'runAutoRoutedTask',
-          mode: state.selectedExecutorId === 'auto' ? 'auto' : 'manual',
-          manualAgentId: state.selectedExecutorId,
-          overrideModel: state.selectedModelOverride,
-          task,
-          activeEditorFile: state.activeEditorFile,
-          agents: getEnabledAgents().map(a => ({
-            id: a.id, name: a.name, tier: a.tier || 'media', cmdTemplate: a.cmdTemplate, cliBin: a.cliBin || a.cmdTemplate.split(' ')[0], color: a.color,
-            skills: Array.isArray(a.skills) ? a.skills : []
-          }))
-        });
-      });
-    }
-
-    function renderAll() {
-      if (liveRefreshTimer) { clearTimeout(liveRefreshTimer); liveRefreshTimer = null; }
-      ensureValidSelection();
-      renderPetDesk();
-      renderSidebar();
-      renderHeader();
-      renderWorkspace();
-    }
-
-    const manageModal = document.getElementById('modal-manage-agents');
-    function renderManageModal() {
-      const box = document.getElementById('manage-agents-list');
-      box.innerHTML = state.agents.map((a, idx) => {
+      document.getElementById('agent-cards').innerHTML = list.map(a => {
         const bin = (a.cliBin || a.cmdTemplate.split(' ')[0]).toLowerCase();
-        const hasBin = state.cliStatus[bin];
-        const statusTxt = typeof hasBin === 'boolean'
-          ? (hasBin ? `<span class="text-emerald-300">${escapeHtml(bin)} ✓</span>` : `<span class="text-rose-300">${escapeHtml(bin)} não encontrado ✕</span>`)
-          : '';
+        const binOk = state.cliStatus[bin];
+        const stColor = a.status === 'working' ? 'text-sky-300 animate-pulse' : a.status === 'alert' ? 'text-rose-300' : a.status === 'done' ? 'text-emerald-300' : 'text-slate-400';
+        const maxCtx = a.maxContext || 200000;
+        const used = a.tokensUsed || 0;
+        const pct = Math.min(100, Math.round((used / maxCtx) * 100));
+        const barColor = pct >= 90 ? '#f87171' : pct >= 70 ? '#fbbf24' : a.color;
+
         return `
-          <div class="p-3.5 rounded-2xl border ${a.enabled ? 'border-sky-400/40 bg-white/5' : 'border-white/10 bg-white/[0.02] opacity-65'} space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-slate-950/60 border border-white/10 flex items-center justify-center shrink-0">
-                  ${getPetSVG(a.mascot, 34, 'mng_' + a.id)}
+          <div data-ag="${a.id}" class="ag-card p-2.5 rounded-xl border cursor-pointer transition ${a.id === state.activeAgentId ? 'border-sky-400/50 bg-white/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}">
+            <div class="flex items-center gap-2.5 mb-2">
+              ${getPetSVG(a.mascot, 34)}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-white truncate">${esc(a.name)}</span>
+                  <span class="text-[10px] font-mono ${stColor}">${a.status}</span>
                 </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-white truncate">${escapeHtml(a.name)} <span class="text-slate-400 font-normal">• ${escapeHtml(a.role)}</span></div>
-                  <div class="text-[10px] font-mono text-slate-400 truncate">${escapeHtml(a.model)} ${statusTxt ? '• ' + statusTxt : ''}</div>
+                <div class="text-[10px] font-mono text-slate-400 truncate">
+                  ${esc(a.tier)} • <span class="${binOk === false ? 'text-rose-300' : 'text-emerald-300'}">${binOk === false ? bin + ' ✕' : bin + ' ✓'}</span>
                 </div>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <select data-mng-tier="${idx}" class="px-2 py-1 rounded-lg bg-slate-950/70 border border-white/15 text-[11px] font-mono text-sky-200 focus:outline-none">
-                  <option value="simples" ${(a.tier || 'media') === 'simples' ? 'selected' : ''}>⚡ Simples</option>
-                  <option value="media" ${(a.tier || 'media') === 'media' ? 'selected' : ''}>⚖️ Média</option>
-                  <option value="complexa" ${(a.tier || 'media') === 'complexa' ? 'selected' : ''}>🧠 Complexa</option>
-                </select>
-                <label class="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" data-mng-toggle="${idx}" class="w-4 h-4 accent-sky-400" ${a.enabled ? 'checked' : ''} />
-                  <span class="text-[11px] font-mono ${a.enabled ? 'text-emerald-300' : 'text-slate-500'}">${a.enabled ? 'ATIVO' : 'OFF'}</span>
-                </label>
               </div>
             </div>
-            <input type="text" data-mng-cmd="${idx}" value="${escapeHtml(a.cmdTemplate)}" class="w-full px-3 py-1.5 rounded-xl bg-slate-950/70 border border-white/10 text-[11px] font-mono text-sky-300 focus:outline-none focus:border-sky-400" />
+
+            <!-- Barra Real de Utilização de Contexto -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>${pct}% ctx</span>
+                <span>${fmtTok(used)} / ${fmtTok(maxCtx)}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/5">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${barColor};"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-0.5">
+                <span>${a.runs || 0} exec.</span>
+                <span>${a.lastDuration ? a.lastDuration + 's última' : 'pronto'}</span>
+              </div>
+            </div>
           </div>
         `;
       }).join('');
 
-      box.querySelectorAll('[data-mng-toggle]').forEach(chk => chk.addEventListener('change', (e) => { state.agents[Number(e.target.dataset.mngToggle)].enabled = e.target.checked; renderManageModal(); }));
-      box.querySelectorAll('[data-mng-tier]').forEach(sel => sel.addEventListener('change', (e) => { state.agents[Number(e.target.dataset.mngTier)].tier = e.target.value; }));
-      box.querySelectorAll('[data-mng-cmd]').forEach(inp => inp.addEventListener('input', (e) => {
-        const idx = Number(e.target.dataset.mngCmd);
-        state.agents[idx].cmdTemplate = e.target.value;
-        state.agents[idx].cliBin = e.target.value.trim().split(' ')[0] || '';
-      }));
-    }
+      document.querySelectorAll('.ag-card').forEach(el => el.addEventListener('click', () => { state.activeAgentId = el.dataset.ag; renderAll(); }));
 
-    function openManageModal() { renderManageModal(); manageModal.classList.remove('hidden'); manageModal.classList.add('flex'); }
-    function closeManageModal() { manageModal.classList.add('hidden'); manageModal.classList.remove('flex'); }
-
-    document.getElementById('btn-manage-agents').addEventListener('click', openManageModal);
-    document.getElementById('btn-sidebar-config').addEventListener('click', openManageModal);
-    document.getElementById('btn-close-manage').addEventListener('click', closeManageModal);
-    manageModal.addEventListener('click', (e) => { if (e.target === manageModal) closeManageModal(); });
-    document.getElementById('btn-save-manage').addEventListener('click', () => {
-      if (!state.agents.some(a => a.enabled)) state.agents[0].enabled = true;
-      saveAgents(); closeManageModal(); SFX.play('done'); showToast('Agentes e rotas salvos!', 'success'); renderAll();
-    });
-
-    function initMascotPicker() {
-      const picker = document.getElementById('mascot-picker');
-      const options = [
-        { id: 'deepseek', label: 'DeepSeek' }, { id: 'opencode', label: 'OpenCode' },
-        { id: 'gemini', label: 'Gemini' }, { id: 'claude', label: 'Claw\'d' }, { id: 'codex', label: 'Codex' }
-      ];
-      picker.innerHTML = options.map((opt, idx) => `
-        <label class="cursor-pointer">
-          <input type="radio" name="new-mascot" value="${opt.id}" class="peer hidden" ${idx === 0 ? 'checked' : ''} />
-          <div class="p-2 rounded-xl border border-white/10 bg-slate-950/50 peer-checked:border-sky-400 peer-checked:bg-sky-400/15 flex flex-col items-center gap-1 transition hover:bg-white/10">
-            ${getPetSVG(opt.id, 34, 'pick_' + opt.id)}
-            <span class="text-[10px] text-slate-200">${opt.label}</span>
+      document.getElementById('habitat-pets').innerHTML = list.map(a => `
+        <div class="flex items-center gap-2">
+          <div class="${a.status === 'working' ? 'pet-working' : 'pet-idle'}">${getPetSVG(a.mascot, 36)}</div>
+          <div>
+            <div class="text-xs font-bold text-white leading-tight">${esc(a.name)}</div>
+            <div class="text-[10px] font-mono text-slate-400">${esc(a.role)}</div>
           </div>
-        </label>
+        </div>
       `).join('');
+
+      if (state.proof) {
+        const pb = document.getElementById('proof-banner');
+        const pt = document.getElementById('proof-banner-text');
+        const ok = state.proof.verdict === 'VERIFICADO';
+        pb.className = `hidden sm:flex items-center gap-2 text-xs font-mono px-3 py-1 rounded-full border shrink-0 ${ok ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200' : 'border-amber-400/40 bg-amber-400/15 text-amber-200'}`;
+        pt.textContent = state.proof.verdictDetail;
+      }
     }
 
-    const modal = document.getElementById('modal-new-agent');
-    const openModal = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); document.getElementById('new-name').focus(); };
-    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); document.getElementById('form-new-agent').reset(); };
+    function renderMissionControl() {
+      const stagesHtml = PHASES.map((p, i) => {
+        const done = i < state.stage || (!state.running && state.stage === 4);
+        const cur = i === state.stage && state.running;
+        const cls = done ? 'text-emerald-300 border-emerald-400/35 bg-emerald-400/15'
+          : cur ? 'text-white border-sky-400 bg-sky-400/25 font-semibold'
+          : 'text-slate-500 border-white/10 bg-white/5';
+        return `<span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${cls}">${done ? '✓' : cur ? '▸' : '○'} ${p}</span>`;
+      }).join('<span class="text-slate-600 text-xs">→</span>');
 
-    document.getElementById('btn-new-agent').addEventListener('click', openModal);
-    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
-    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      const stepsHtml = state.steps.length ? state.steps.map(s => {
+        const icon = s.status === 'done' ? '<span class="text-emerald-300">✓</span>' : s.status === 'running' ? '<span class="text-sky-300 animate-pulse">▸</span>' : s.status === 'error' ? '<span class="text-rose-400">✕</span>' : '<span class="text-slate-500">○</span>';
+        return `
+          <div data-step-id="${s.id}" class="step-row flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/5 cursor-pointer text-xs font-mono transition">
+            <div class="flex items-center gap-2 min-w-0">
+              ${icon}
+              <span class="text-sky-300 shrink-0">${esc(s.agentName || s.tier)}</span>
+              <span class="text-slate-200 truncate">${esc(s.title)}</span>
+            </div>
+            <span class="text-[10px] text-slate-400 shrink-0">${s.duration ? s.duration + 's • ver detalhe' : s.status}</span>
+          </div>
+        `;
+      }).join('') : `<div class="text-xs font-mono text-slate-500 py-2">O plano numerado aparecerá aqui assim que você enviar uma tarefa.</div>`;
 
-    document.getElementById('form-new-agent').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('new-name').value.trim();
-      const tier = document.getElementById('new-tier').value;
-      const role = document.getElementById('new-role').value.trim();
-      const model = document.getElementById('new-model').value.trim();
-      const cmdTemplate = document.getElementById('new-cmd').value.trim();
-      const mascot = document.querySelector('input[name="new-mascot"]:checked').value;
-      const colorMap = { simples: '#34d399', media: '#38bdf8', complexa: '#a78bfa' };
+      const deliveriesHtml = state.deliveries.length ? state.deliveries.map((d, idx) => `
+        <div data-del-idx="${idx}" class="del-row p-2 rounded-lg hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0 transition">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="font-semibold" style="color:${d.color}">${d.ok === false ? '✕' : '✓'} ${esc(d.agentName)} <span class="text-slate-400 font-normal">• ${esc(d.role)}</span></span>
+            <span class="text-[10px] text-slate-400">${d.duration}s • ~${fmtTok(d.tokens)} tok</span>
+          </div>
+          <div class="text-[11px] text-slate-300 truncate mt-0.5">${esc(d.summary)}</div>
+        </div>
+      `).join('') : `<div class="text-xs font-mono text-slate-500 py-2">Nenhuma entrega ainda. Clique em qualquer entrega para abrir a saída completa.</div>`;
 
-      const newAgent = {
-        id: 'ag-' + Date.now(), enabled: true, tier, name, role, model, cmdTemplate,
-        cliBin: cmdTemplate.split(' ')[0] || '', mascot, color: colorMap[tier] || '#38bdf8',
-        status: 'idle', xp: 0, tokensUsed: 0, exactTokens: 0, runs: 0, lastDuration: 0,
-        skills: [], contextLimit: 128000,
-        summary: 'Pronto no habitat', bubble: 'Cheguei! 🌿', pendingCmd: '',
-        quips: [`Agente ${name} pronto (${tier})!`], logs: []
-      };
-      state.agents.push(newAgent);
-      state.activeAgentId = newAgent.id;
-      saveAgents(); closeModal(); closeMobileSidebar(); SFX.play('done'); showToast(`Agente ${name} adicionado!`, 'success'); renderAll();
-      setTimeout(() => { newAgent.bubble = ''; renderPetDesk(); }, 2500);
+      const activitiesHtml = state.activities.length ? state.activities.map(a => `
+        <div class="flex items-start gap-2 text-[11px] font-mono">
+          <span class="text-slate-500 shrink-0">${a.time}</span>
+          <span class="w-20 shrink-0 font-semibold truncate" style="color:${a.color}">${esc(a.agent)}</span>
+          <span class="text-slate-300 break-words">${esc(a.text)}</span>
+        </div>
+      `).join('') : `<div class="text-[11px] font-mono text-slate-500">Feed limpo de eventos (sem stdout cru).</div>`;
+
+      const skillChips = state.skills.map(s => {
+        const active = state.forcedSkills.includes(s.name);
+        return `<button type="button" data-skill="${esc(s.name)}" class="skill-chip text-[10px] font-mono px-2 py-0.5 rounded-full border transition ${active ? 'bg-purple-400/25 border-purple-400 text-purple-100' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}">${active ? '✓ ' : ''}${esc(s.name)}</button>`;
+      }).join('');
+
+      const execOpts = `<option value="auto" ${state.executorMode === 'auto' ? 'selected' : ''}>⚡ Auto-Router (5 Fases)</option>` +
+        enabledAgents().map(a => `<option value="${a.id}" ${state.executorMode === a.id ? 'selected' : ''}>Manual: ${esc(a.name)}</option>`).join('');
+
+      return `
+        <div class="px-4 py-2 border-b border-white/10 bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 overflow-x-auto">${stagesHtml}</div>
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span class="${state.running ? 'text-amber-300 animate-pulse' : 'text-emerald-300'}">${state.running ? `AO VIVO ${state.elapsed}s` : 'PRONTO'}</span>
+            ${state.running ? `<button id="btn-stop" class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300">■ Parar</button>` : ''}
+          </div>
+        </div>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3.5 min-h-0 overflow-y-auto">
+          <div class="lg:col-span-7 flex flex-col gap-3 min-h-0">
+            <div class="glass-card rounded-2xl p-3 shrink-0">
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
+                <span>EM AÇÃO</span>
+                <span>${state.activeSkillsRun.length ? 'Skills injetadas: ' + state.activeSkillsRun.join(', ') : 'Auto-Skills'}</span>
+              </div>
+              <div class="text-xs font-semibold text-white">${esc(state.objective)}</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-3 shrink-0">
+              <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                <span>Plano Numerado</span>
+                <span class="font-mono text-[10px] text-slate-400">${state.steps.filter(s=>s.status==='done').length}/${state.steps.length} etapas</span>
+              </div>
+              <div class="space-y-0.5">${stepsHtml}</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-3 flex-1 min-h-[120px] overflow-y-auto">
+              <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                <span>Quem já entrou</span>
+                <span class="font-mono text-[10px] text-slate-400">clique p/ ver saída completa</span>
+              </div>
+              <div>${deliveriesHtml}</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col gap-3 min-h-0">
+            ${state.proof ? `
+              <div class="rounded-2xl p-3 border ${state.proof.verdict === 'VERIFICADO' ? 'border-emerald-400/40 bg-emerald-400/10' : 'border-amber-400/40 bg-amber-400/10'} shrink-0">
+                <div class="text-xs font-bold ${state.proof.verdict === 'VERIFICADO' ? 'text-emerald-300' : 'text-amber-300'}">🛡️ Prova Real: ${esc(state.proof.verdict)}</div>
+                <div class="text-[11px] font-mono text-slate-200 mt-0.5">${esc(state.proof.verdictDetail)}</div>
+                ${state.proof.changedFiles?.length ? `<div class="text-[10px] font-mono text-slate-300 mt-1 truncate">Arquivos: ${state.proof.changedFiles.map(c=>c.file).join(', ')}</div>` : ''}
+              </div>
+            ` : ''}
+
+            <div class="glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-[200px]">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-2">Atividade</div>
+              <div id="activity-feed" class="flex-1 overflow-y-auto space-y-1.5 pr-1">${activitiesHtml}</div>
+            </div>
+          </div>
+        </div>
+
+        <form id="form-mission" class="p-3 border-t border-white/10 glass-panel shrink-0 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <select id="sel-exec" class="px-2.5 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-emerald-300">${execOpts}</select>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-mono text-slate-400">Skills (${state.skills.length}):</span>
+              ${skillChips || '<span class="text-[10px] font-mono text-slate-500">nenhuma</span>'}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-950/70 border border-white/15 focus-within:border-sky-400 rounded-2xl px-3.5 py-2">
+            <span class="text-sky-400 font-mono text-xs font-bold">❯</span>
+            <input id="inp-task" type="text" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Descreva a tarefa (Planejar → Executar → Validar → Revisar → Entregar)..." ${state.running ? 'disabled' : ''} />
+            <button type="submit" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-purple-400 text-slate-950 text-xs font-bold disabled:opacity-40" ${state.running ? 'disabled' : ''}>Executar</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function renderTerminal() {
+      const logs = state.termLogs.map(l => `<div class="${l.isErr ? 'text-amber-300' : 'text-slate-200'} whitespace-pre-wrap">${esc(l.text)}</div>`).join('') || '<div class="text-slate-500">Terminal real no workspace.</div>';
+      return `
+        <div id="term-out" class="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1 select-text">${logs}</div>
+        <form id="form-term" class="p-3 border-t border-white/10 glass-panel flex items-center gap-2">
+          <span class="text-emerald-300 font-mono text-xs font-bold">$</span>
+          <input id="inp-term" type="text" class="flex-1 bg-transparent text-xs font-mono text-white focus:outline-none" placeholder="Comando real..." />
+        </form>
+      `;
+    }
+
+    function renderFiles() {
+      const names = Object.keys(state.files);
+      if (!names.length) return '<div class="p-6 text-xs font-mono text-slate-400">Nenhum arquivo carregado.</div>';
+      return `
+        <div class="flex-1 flex min-h-0">
+          <div class="w-60 border-r border-white/10 p-2.5 overflow-y-auto space-y-1 font-mono text-xs">
+            ${names.map(f => `<button data-f="${esc(f)}" class="f-btn w-full text-left px-2 py-1 rounded-lg truncate ${f===state.selectedFile ? 'bg-sky-400/15 text-sky-200' : 'text-slate-300 hover:bg-white/5'}">📄 ${esc(f)}</button>`).join('')}
+          </div>
+          <div class="flex-1 flex flex-col min-h-0">
+            <div class="px-3 py-2 border-b border-white/10 flex justify-between items-center text-xs font-mono">
+              <span>${esc(state.selectedFile)}</span>
+              <button id="btn-open-ed" class="px-2.5 py-0.5 rounded-lg bg-sky-400/20 text-sky-200">Abrir no Editor</button>
+            </div>
+            <pre class="flex-1 overflow-auto p-3 font-mono text-xs text-slate-200 select-text">${esc(state.files[state.selectedFile] || '')}</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDiff() {
+      const has = Boolean(state.diffText && state.diffText.trim());
+      return `
+        <div class="flex-1 flex flex-col min-h-0 p-4 space-y-3 overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-300">${has ? `${state.diffStats.files} arquivo(s) • +${state.diffStats.add}/-${state.diffStats.del}` : 'Working tree limpo.'}</span>
+            <div class="flex gap-2">
+              <button id="btn-git-add" ${!has ? 'disabled' : ''} class="px-3 py-1 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-40">git add -A</button>
+              <button id="btn-git-rev" ${!has ? 'disabled' : ''} class="px-3 py-1 rounded-xl bg-white/10 text-rose-300 text-xs disabled:opacity-40">Reverter</button>
+            </div>
+          </div>
+          <pre class="glass-card rounded-2xl p-3 font-mono text-xs text-slate-200 overflow-auto select-text">${has ? esc(state.diffText) : 'Sem alterações.'}</pre>
+        </div>
+      `;
+    }
+
+    function renderBody() {
+      const body = document.getElementById('main-body');
+      if (state.activeTab === 'mission') {
+        body.innerHTML = renderMissionControl();
+        document.getElementById('sel-exec')?.addEventListener('change', e => { state.executorMode = e.target.value; });
+        document.getElementById('btn-stop')?.addEventListener('click', () => { post({ type: 'stopAll' }); state.running = false; clearInterval(state.timer); renderAll(); });
+        document.querySelectorAll('.skill-chip').forEach(btn => btn.addEventListener('click', () => {
+          const name = btn.dataset.skill;
+          if (state.forcedSkills.includes(name)) state.forcedSkills = state.forcedSkills.filter(x => x !== name);
+          else state.forcedSkills.push(name);
+          renderBody();
+        }));
+        document.querySelectorAll('.step-row').forEach(r => r.addEventListener('click', () => {
+          const s = state.steps.find(x => x.id === r.dataset.stepId);
+          if (s) openDetail(`Etapa ${s.index}: ${s.title}`, `${s.agentName} • ${s.duration}s`, s.fullOutput || s.summary);
+        }));
+        document.querySelectorAll('.del-row').forEach(r => r.addEventListener('click', () => {
+          const d = state.deliveries[Number(r.dataset.delIdx)];
+          if (d) openDetail(`${d.agentName} • ${d.role}`, `${d.duration}s • ~${fmtTok(d.tokens)} tok`, d.fullOutput || d.summary);
+        }));
+        document.getElementById('form-mission')?.addEventListener('submit', e => {
+          e.preventDefault();
+          const task = document.getElementById('inp-task').value.trim();
+          if (!task || state.running) return;
+          post({
+            type: 'runPipeline',
+            task,
+            mode: state.executorMode === 'auto' ? 'auto' : 'manual',
+            manualAgentId: state.executorMode,
+            forcedSkills: state.forcedSkills,
+            agents: enabledAgents()
+          });
+        });
+      } else if (state.activeTab === 'terminal') {
+        body.innerHTML = renderTerminal();
+        document.getElementById('form-term')?.addEventListener('submit', e => {
+          e.preventDefault();
+          const inp = document.getElementById('inp-term');
+          const cmd = inp.value.trim();
+          if (!cmd) return;
+          inp.value = '';
+          if (cmd === 'clear') { state.termLogs = []; renderBody(); return; }
+          state.termLogs.push({ text: `$ ${cmd}` });
+          post({ type: 'runTerminalCmd', agentId: state.activeAgentId, cmd });
+          renderBody();
+        });
+      } else if (state.activeTab === 'files') {
+        body.innerHTML = renderFiles();
+        document.querySelectorAll('.f-btn').forEach(b => b.addEventListener('click', () => { state.selectedFile = b.dataset.f; renderBody(); }));
+        document.getElementById('btn-open-ed')?.addEventListener('click', () => post({ type: 'openFileInEditor', relPath: state.selectedFile }));
+      } else {
+        body.innerHTML = renderDiff();
+        document.getElementById('btn-git-add')?.addEventListener('click', () => post({ type: 'gitAccept' }));
+        document.getElementById('btn-git-rev')?.addEventListener('click', () => post({ type: 'gitRevert' }));
+      }
+    }
+
+    function renderAll() { renderTopAndSidebar(); renderBody(); }
+
+    window.addEventListener('message', (ev) => {
+      const m = ev.data || {};
+      if (m.type === 'initData' || m.type === 'workspaceUpdate') {
+        if (m.workspacePath) state.workspacePath = m.workspacePath;
+        if (typeof m.branch === 'string') state.branch = m.branch;
+        if (typeof m.activeEditorFile === 'string') state.activeEditorFile = m.activeEditorFile;
+        if (typeof m.omniRouteOnline === 'boolean') state.omniOnline = m.omniRouteOnline;
+        if (m.cliStatus) state.cliStatus = m.cliStatus;
+        if (Array.isArray(m.skills)) state.skills = m.skills;
+        if (Array.isArray(m.savedAgents) && m.savedAgents.length) {
+          state.agents = m.savedAgents.map(a => ({
+            maxContext: a.id === 'gemini' ? 1000000 : 200000,
+            tokensUsed: 0, runs: 0, lastDuration: 0,
+            ...a
+          }));
+        }
+        if (m.files) { state.files = m.files; const ks = Object.keys(m.files); if (ks.length && !state.files[state.selectedFile]) state.selectedFile = ks[0]; }
+        if (typeof m.diffText === 'string') { state.diffText = m.diffText; state.diffStats = m.diffStats || { add:0, del:0, files:0 }; }
+        renderAll();
+      }
+      if (m.type === 'activeEditorChanged') { state.activeEditorFile = m.file || ''; renderTopAndSidebar(); }
+      if (m.type === 'preflightResult') {
+        state.omniOnline = m.omniOnline;
+        const box = document.getElementById('preflight-box');
+        box.classList.remove('hidden');
+        box.innerHTML = m.results.map(r => `<div class="${r.ok ? 'text-emerald-300' : 'text-rose-300'}">${r.ok ? '✓' : '✕'} <strong>${esc(r.name)}</strong>: ${esc(r.detail)}</div>`).join('');
+        renderTopAndSidebar();
+      }
+      if (m.type === 'orchPipelineStart') {
+        state.running = true; state.stage = 0; state.elapsed = 0; state.steps = []; state.deliveries = []; state.activities = []; state.proof = null;
+        state.activeSkillsRun = m.skills || []; state.objective = m.task;
+        clearInterval(state.timer);
+        state.timer = setInterval(() => { state.elapsed++; renderBody(); }, 1000);
+        renderAll();
+      }
+      if (m.type === 'orchStage') { state.stage = m.stage; state.objective = m.objective; renderBody(); }
+      if (m.type === 'orchAgentTokens') {
+        const ag = findAgent(m.agentId);
+        if (ag) {
+          ag.tokensUsed = (ag.tokensUsed || 0) + (m.deltaTokens || 0);
+          renderTopAndSidebar();
+        }
+      }
+      if (m.type === 'orchAgentFocus') {
+        const ag = findAgent(m.agentId);
+        if (ag) {
+          ag.status = m.status;
+          state.activeAgentId = ag.id;
+          if (m.status === 'done' || m.status === 'alert') {
+            ag.runs = (ag.runs || 0) + 1;
+            if (m.duration) ag.lastDuration = m.duration;
+            persistAgents();
+          }
+        }
+        renderTopAndSidebar();
+      }
+      if (m.type === 'orchActivity') {
+        state.activities.push({ time: nowTime(), agent: m.agent, color: m.color, text: m.text });
+        renderBody();
+        const f = document.getElementById('activity-feed'); if (f) f.scrollTop = f.scrollHeight;
+      }
+      if (m.type === 'orchPlanReady') {
+        state.steps = m.steps || [];
+        if (m.plannerDelivery) state.deliveries.push(m.plannerDelivery);
+        renderBody();
+      }
+      if (m.type === 'orchStepUpdate') {
+        const idx = state.steps.findIndex(x => x.id === m.step.id);
+        if (idx >= 0) state.steps[idx] = m.step;
+        if (m.delivery) state.deliveries.push(m.delivery);
+        renderBody();
+      }
+      if (m.type === 'orchProofReady') { state.proof = m.proof; renderAll(); }
+      if (m.type === 'orchReviewReady') { if (m.delivery) state.deliveries.push(m.delivery); renderBody(); }
+      if (m.type === 'orchPipelineDone') {
+        state.running = false; state.stage = 4; clearInterval(state.timer);
+        state.objective = `${m.ok ? '✓ Concluído e verificado' : '⚠ Concluído com ressalvas'} — ${m.verdictDetail}`;
+        persistAgents();
+        renderAll();
+      }
+      if (m.type === 'termOutput') {
+        state.termLogs.push({ text: m.text, isErr: m.isErr });
+        if (state.activeTab === 'terminal') renderBody();
+      }
     });
 
-    document.getElementById('btn-immersion').addEventListener('click', () => {
-      SFX.play('step');
-      state.immersionActive = !state.immersionActive;
-      if (IS_REAL) postHost({ type: 'toggleImmersion', active: state.immersionActive });
-      showToast(state.immersionActive ? 'Imersão Total aplicada em toda a IDE ✨' : 'Cores padrão da IDE restauradas.', 'info');
-      renderHeader();
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; renderAll(); }));
+    document.getElementById('btn-refresh').addEventListener('click', () => post({ type: 'refreshWorkspace' }));
+    document.getElementById('btn-preflight').addEventListener('click', () => post({ type: 'runPreflight', agents: enabledAgents() }));
+    document.getElementById('btn-omniroute').addEventListener('click', () => post({ type: 'startOmniRoute' }));
+    document.getElementById('btn-immersion').addEventListener('click', () => { state.immersionActive = !state.immersionActive; post({ type: 'toggleImmersion', active: state.immersionActive }); });
+    document.getElementById('btn-toggle-habitat').addEventListener('click', () => document.getElementById('habitat-bar').classList.toggle('hidden'));
+    document.getElementById('btn-close-detail').addEventListener('click', () => { document.getElementById('modal-detail').classList.add('hidden'); document.getElementById('modal-detail').classList.remove('flex'); });
+    document.getElementById('btn-reset-usage').addEventListener('click', () => {
+      state.agents.forEach(a => { a.tokensUsed = 0; a.runs = 0; a.lastDuration = 0; });
+      persistAgents();
+      renderTopAndSidebar();
     });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        SFX.play('click');
-        state.activeTab = btn.dataset.tab;
-        if (IS_REAL && (state.activeTab === 'diff' || state.activeTab === 'files')) postHost({ type: 'refreshWorkspace' });
-        renderHeader(); renderWorkspace();
+    const mng = document.getElementById('modal-manage');
+    document.getElementById('btn-manage').addEventListener('click', () => {
+      document.getElementById('manage-list').innerHTML = state.agents.map((a, i) => `
+        <div class="p-3 rounded-xl border border-white/10 bg-white/5 space-y-2">
+          <div class="flex items-center justify-between">
+            <strong class="text-xs text-white">${esc(a.name)}</strong>
+            <div class="flex items-center gap-2">
+              <select data-t="${i}" class="px-2 py-0.5 rounded bg-slate-950 border border-white/15 text-xs font-mono text-sky-300">
+                <option value="simples" ${a.tier==='simples'?'selected':''}>simples</option>
+                <option value="media" ${a.tier==='media'?'selected':''}>media</option>
+                <option value="complexa" ${a.tier==='complexa'?'selected':''}>complexa</option>
+              </select>
+              <input type="checkbox" data-e="${i}" ${a.enabled?'checked':''} />
+            </div>
+          </div>
+          <input data-c="${i}" value="${esc(a.cmdTemplate)}" class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-white/10 text-xs font-mono text-sky-300" />
+        </div>
+      `).join('');
+      mng.classList.remove('hidden'); mng.classList.add('flex');
+    });
+    document.getElementById('btn-close-manage').addEventListener('click', () => { mng.classList.add('hidden'); mng.classList.remove('flex'); });
+    document.getElementById('btn-save-manage').addEventListener('click', () => {
+      document.querySelectorAll('[data-t]').forEach(el => { state.agents[Number(el.dataset.t)].tier = el.value; });
+      document.querySelectorAll('[data-e]').forEach(el => { state.agents[Number(el.dataset.e)].enabled = el.checked; });
+      document.querySelectorAll('[data-c]').forEach(el => {
+        const i = Number(el.dataset.c);
+        state.agents[i].cmdTemplate = el.value;
+        state.agents[i].cliBin = el.value.trim().split(' ')[0];
       });
-    });
-
-    document.getElementById('btn-split-view').addEventListener('click', () => {
-      SFX.play('click');
-      state.splitView = !state.splitView;
-      if (state.activeTab === 'files' || state.activeTab === 'diff') state.activeTab = 'orchestrator';
+      persistAgents();
+      mng.classList.add('hidden'); mng.classList.remove('flex');
       renderAll();
     });
 
-    document.getElementById('btn-refresh-ws').addEventListener('click', () => {
-      SFX.play('click');
-      if (IS_REAL) { postHost({ type: 'refreshWorkspace' }); showToast('IDE, Git, CLIs e Skills sincronizados!', 'info'); }
-    });
-
-    document.getElementById('btn-omniroute').addEventListener('click', () => {
-      SFX.play('step');
-      if (IS_REAL) { postHost({ type: 'startOmniRoute' }); showToast('Iniciando OmniRoute...', 'success'); setTimeout(() => postHost({ type: 'refreshWorkspace' }), 2500); }
-    });
-
-    document.getElementById('btn-toggle-desk').addEventListener('click', () => {
-      SFX.play('click');
-      state.deskVisible = !state.deskVisible;
-      document.getElementById('pet-desk').classList.toggle('hidden', !state.deskVisible);
-    });
-
-    document.getElementById('btn-pet-all').addEventListener('click', () => {
-      SFX.play('done');
-      getEnabledAgents().forEach(a => {
-        a.xp = (a.xp || 0) + 1;
-        const quip = a.quips[Math.floor(Math.random() * a.quips.length)];
-        a.bubble = quip;
-        clearTimeout(a._bubbleTimer);
-        a._bubbleTimer = setTimeout(() => { if (a.bubble === quip) { a.bubble = ''; renderPetDesk(); } }, 2600);
-      });
-      saveAgents(); renderAll();
-    });
-
-    document.getElementById('btn-toggle-sfx').addEventListener('click', () => {
-      SFX.enabled = !SFX.enabled;
-      document.getElementById('sfx-icon').textContent = SFX.enabled ? '🔊' : '🔇';
-      if (SFX.enabled) SFX.play('pet');
-    });
-
-    const cmdModal = document.getElementById('modal-cmd-palette');
-    const cmdInput = document.getElementById('input-cmd-search');
-    const cmdList = document.getElementById('cmd-palette-list');
-
-    function getCommands() {
-      return [
-        { label: 'Alternar Imersão Total da IDE (Cores + Painéis)', hint: 'IDE', run: () => document.getElementById('btn-immersion').click() },
-        { label: 'Ativar modo Auto-Router (Alternância Automática)', hint: 'Auto', run: () => { state.selectedExecutorId = 'auto'; state.activeTab = 'orchestrator'; renderAll(); } },
-        { label: 'Configurar Agentes & Regras do Auto-Router', hint: 'Config', run: openManageModal },
-        { label: 'Iniciar Gateway OmniRoute', hint: 'CLI', run: () => document.getElementById('btn-omniroute').click() },
-        { label: 'Sincronizar Workspace, Git Diff e Skills', hint: 'Sync', run: () => document.getElementById('btn-refresh-ws').click() },
-        { label: 'Ir para Orquestrador', hint: 'Aba', run: () => { state.activeTab = 'orchestrator'; renderAll(); } },
-        { label: 'Ir para Terminal Real', hint: 'Aba', run: () => { state.activeTab = 'terminal'; renderAll(); } },
-        { label: 'Ir para Arquivos', hint: 'Aba', run: () => { state.activeTab = 'files'; renderAll(); } },
-        { label: 'Ir para Git Diff', hint: 'Aba', run: () => { state.activeTab = 'diff'; renderAll(); } },
-        { label: 'Matricular Novo Agente', hint: 'Ação', run: openModal },
-        ...getEnabledAgents().map(a => ({ label: `Focar no Agente ${a.name}`, hint: 'Agente', run: () => { state.activeAgentId = a.id; renderAll(); } }))
-      ];
-    }
-
-    function renderCmdList(filter = '') {
-      const q = filter.trim().toLowerCase();
-      const items = getCommands().filter(c => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
-      cmdList.innerHTML = items.length ? items.map((c, i) => `
-        <button data-cmd-idx="${i}" class="cmd-item w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 flex items-center justify-between text-xs text-slate-200 transition">
-          <span>${escapeHtml(c.label)}</span>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-300">${c.hint}</span>
-        </button>
-      `).join('') : `<div class="p-3 text-center text-xs text-slate-400 font-mono">Nenhum comando.</div>`;
-      cmdList.querySelectorAll('.cmd-item').forEach(btn => btn.addEventListener('click', () => { SFX.play('click'); closeCmdPalette(); items[Number(btn.dataset.cmdIdx)].run(); }));
-    }
-
-    function openCmdPalette() { cmdModal.classList.remove('hidden'); cmdModal.classList.add('flex'); cmdInput.value = ''; renderCmdList(''); cmdInput.focus(); }
-    function closeCmdPalette() { cmdModal.classList.add('hidden'); cmdModal.classList.remove('flex'); }
-
-    document.getElementById('btn-cmd-palette').addEventListener('click', openCmdPalette);
-    cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdPalette(); });
-    cmdInput.addEventListener('input', (e) => renderCmdList(e.target.value));
-
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdModal.classList.contains('hidden') ? openCmdPalette() : closeCmdPalette(); }
-      else if (e.key === 'Escape') { closeCmdPalette(); closeManageModal(); closeModal(); }
-    });
-
-    const leftSidebar = document.getElementById('left-sidebar');
-    function closeMobileSidebar() { if (window.innerWidth < 1024) leftSidebar.classList.add('-translate-x-full'); }
-    document.getElementById('btn-toggle-left').addEventListener('click', () => leftSidebar.classList.toggle('-translate-x-full'));
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initMascotPicker();
-      renderAll();
-      if (IS_REAL) postHost({ type: 'init' });
-    });
+    window.addEventListener('DOMContentLoaded', () => { renderAll(); post({ type: 'init' }); });
   </script>
 </body>
 </html>
