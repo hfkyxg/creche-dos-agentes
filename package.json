@@ -57,5 +57,8 @@
         "key": "ctrl+shift+alt+c"
       }
     ]
+  },
+  "scripts": {
+    "test": "node --test test/core.test.js"
   }
 }
