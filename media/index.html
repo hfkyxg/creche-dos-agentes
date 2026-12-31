@@ -109,7 +109,7 @@
       const svgs = {
         deepseek: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="3" y="11" width="18" height="8" fill="#4D6BFE"/><rect x="5" y="9" width="14" height="2" fill="#819CFF"/><rect x="3" y="18" width="12" height="3" fill="#E0E7FF"/><rect x="21" y="14" width="5" height="4" fill="#4D6BFE"/><rect x="25" y="10" width="4" height="4" fill="#6380FF"/><rect x="6" y="13" width="3" height="3" fill="#0f172a"/><rect x="6" y="13" width="1" height="1" fill="#fff"/></svg>`,
         opencode: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="5" width="20" height="21" fill="#F1F5F9"/><rect x="10" y="9" width="12" height="13" fill="#0f172a"/><rect x="12" y="11" width="2" height="2" fill="#38BDF8"/><rect x="18" y="11" width="2" height="2" fill="#38BDF8"/><rect x="12" y="16" width="8" height="4" fill="#64748B"/></svg>`,
-        gemini: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="15" y="3" width="2" height="26" fill="#4285F4"/><rect x="3" y="15" width="26" height="2" fill="#38BDF8"/><rect x="10" y="10" width="12" height="12" fill="#A78BFA"/><rect x="13" y="13" width="6" height="6" fill="#fff"/></svg>`,
+        nemotron: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="15" y="3" width="2" height="26" fill="#4285F4"/><rect x="3" y="15" width="26" height="2" fill="#38BDF8"/><rect x="10" y="10" width="12" height="12" fill="#A78BFA"/><rect x="13" y="13" width="6" height="6" fill="#fff"/></svg>`,
         claude: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="8" width="20" height="13" fill="#D97757"/><rect x="9" y="12" width="3" height="3" fill="#0f172a"/><rect x="20" y="12" width="3" height="3" fill="#0f172a"/><rect x="7" y="21" width="3" height="5" fill="#D97757"/><rect x="22" y="21" width="3" height="5" fill="#D97757"/></svg>`
       };
       return svgs[type] || svgs.deepseek;
@@ -119,7 +119,7 @@
     const DEFAULT_AGENTS = [
       { id: 'deepseek', enabled: true, tier: 'simples', name: 'DeepSeek Flash', role: 'Executor • V4.1 Flash Free', cmdTemplate: 'opencode run -m opencode/deepseek-v4.1-flash-free', cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
       { id: 'flint', enabled: true, tier: 'media', name: 'Flint v1.1', role: 'Implementação • Free', cmdTemplate: 'opencode run -m opencode/flint-v1.1-free', cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
-      { id: 'nemotron', enabled: true, tier: 'complexa', name: 'Nemotron Super', role: 'Arquitetura • Super Free', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-super-vl-free', cliBin: 'opencode', mascot: 'gemini', color: '#a78bfa', status: 'idle', tokensUsed: 0, maxContext: 256000, runs: 0, lastDuration: 0 },
+      { id: 'nemotron', enabled: true, tier: 'complexa', name: 'Nemotron Super', role: 'Arquitetura • Super Free', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-super-vl-free', cliBin: 'opencode', mascot: 'nemotron', color: '#a78bfa', status: 'idle', tokensUsed: 0, maxContext: 256000, runs: 0, lastDuration: 0 },
       { id: 'lightning', enabled: false, tier: 'simples', name: 'Nemotron Fast', role: 'Ultra-Rápido • Lightning Free', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-lightning-free', cliBin: 'opencode', mascot: 'claude', color: '#34d399', status: 'idle', tokensUsed: 0, maxContext: 128000, runs: 0, lastDuration: 0 }
     ];
 
@@ -378,7 +378,7 @@
         if (Array.isArray(m.skills)) state.skills = m.skills;
         if (Array.isArray(m.savedPromptHistory) && m.savedPromptHistory.length) state.promptHistory = m.savedPromptHistory;
         if (Array.isArray(m.savedTermHistory) && m.savedTermHistory.length) state.termHistory = m.savedTermHistory;
-        if (Array.isArray(m.savedAgents) && m.savedAgents.length) state.agents = m.savedAgents.map(a => ({ maxContext: 200000, tokensUsed: 0, runs: 0, lastDuration: 0, ...a }));
+        if (Array.isArray(m.savedAgents) && m.savedAgents.length) state.agents = m.savedAgents.filter(a => a.id !== 'gemini' && a.cliBin !== 'gemini').map(a => ({ maxContext: 200000, tokensUsed: 0, runs: 0, lastDuration: 0, ...a }));
         if (m.files) { state.files = m.files; const ks = Object.keys(m.files); if (ks.length && !state.files[state.selectedFile]) state.selectedFile = ks[0]; }
         if (typeof m.diffText === 'string') { state.diffText = m.diffText; state.diffStats = m.diffStats || { add: 0, del: 0, files: 0 }; }
         renderAll();
