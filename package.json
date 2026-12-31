@@ -1,8 +1,8 @@
 {
   "name": "creche-dos-bots",
-  "displayName": "Creche dos Agentes V6.3 (Free Multi-Router Engine)",
+  "displayName": "Creche dos Agentes V6.4 (Free Engine + Auto-Skills)",
   "description": "Orquestrador multi-agente real com barras de utilização ao vivo, injeção de SKILL.md, pipeline de 5 fases estilo Soneek e prova real.",
-  "version": "6.3.1",
+  "version": "6.4.0",
   "publisher": "local-dev",
   "repository": {
     "type": "git",

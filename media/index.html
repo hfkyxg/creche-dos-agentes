@@ -23,11 +23,12 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
       <span class="font-bold text-sm text-white">Creche dos <span class="text-sky-400">Agentes</span></span>
-      <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v6.3 FREE ENGINE</span>
+      <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v6.4 AUTO-SKILLS</span>
       <span id="workspace-path" class="hidden md:inline text-xs font-mono text-slate-400 truncate max-w-[220px] pl-2 border-l border-white/10">...</span>
       <span id="workspace-branch" class="text-xs font-mono text-emerald-300"></span>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-find-skills" class="text-xs px-2.5 py-1 rounded-full bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-400/35 text-emerald-200 transition" title="Buscar e instalar skills para este projeto">🔍 Skills</button>
       <button id="btn-preflight" class="text-xs px-2.5 py-1 rounded-full bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-200 transition">🩺 Testar Agentes</button>
       <button id="btn-omniroute" class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 font-mono">OmniRoute</button>
       <button id="btn-immersion" class="text-xs px-2.5 py-1 rounded-full bg-purple-400/15 border border-purple-400/35 text-purple-200">✨ Imersão</button>
@@ -84,6 +85,22 @@
     </div>
   </div>
 
+  <div id="modal-skills" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xl glass-panel rounded-2xl p-4 space-y-3 border border-emerald-400/30">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">🔍 Descobrir Skills para este Projeto</h3>
+          <p id="skills-stack-info" class="text-[11px] font-mono text-emerald-300">Detectando stack...</p>
+        </div>
+        <button id="btn-close-skills" class="text-slate-400 hover:text-white text-sm px-2">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="input-skill-search" type="text" placeholder="Buscar skill (ex: react, test, api, security)..." class="flex-1 bg-slate-950/70 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-400" />
+        <button id="btn-search-skills" class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold">Buscar</button>
+      </div>
+      <div id="skills-discover-list" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
   <div id="modal-manage" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
@@ -427,7 +444,15 @@
     document.getElementById('btn-close-detail').addEventListener('click', () => { const m = document.getElementById('modal-detail'); m.classList.add('hidden'); m.classList.remove('flex'); });
     document.getElementById('btn-reset-usage').addEventListener('click', () => { state.agents.forEach(a => { a.tokensUsed = 0; a.runs = 0; a.lastDuration = 0; }); persistAgents(); renderTopAndSidebar(); });
 
-    const mng = document.getElementById('modal-manage');
+    const skM = document.getElementById('modal-skills');
+document.getElementById('btn-find-skills').addEventListener('click', () => {
+  skM.classList.remove('hidden'); skM.classList.add('flex');
+  post({ type: 'discoverSkills', query: document.getElementById('input-skill-search').value });
+});
+document.getElementById('btn-close-skills').addEventListener('click', () => { skM.classList.add('hidden'); skM.classList.remove('flex'); });
+document.getElementById('btn-search-skills').addEventListener('click', () => post({ type: 'discoverSkills', query: document.getElementById('input-skill-search').value }));
+document.getElementById('input-skill-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') post({ type: 'discoverSkills', query: e.target.value }); });
+const mng = document.getElementById('modal-manage');
     document.getElementById('btn-manage').addEventListener('click', () => {
       document.getElementById('manage-list').innerHTML = state.agents.map((a, i) => `
         <div class="p-3 rounded-xl border border-white/10 bg-white/5 space-y-2">

@@ -1,6 +1,6 @@
 const vscode = require('vscode'); const path = require('path'); const fs = require('fs'); const net = require('net'); const { spawn, exec } = require('child_process');
 
-const { loadSkills } = require('./core/skillLoader'); const { getGitSnapshot } = require('./core/verifier'); const { Orchestrator } = require('./core/orchestrator'); const { getEnrichedEnv, runAgentViaStdin } = require('./core/cliRunner');
+const { loadSkills, discoverProjectSkills, installSkillToProject } = require('./core/skillLoader'); const { getGitSnapshot } = require('./core/verifier'); const { Orchestrator } = require('./core/orchestrator'); const { getEnrichedEnv, runAgentViaStdin } = require('./core/cliRunner');
 
 let currentPanel, sidebarView, statusBtn, activeOrchestrator = null; let immersionEnabled = true; let lastHealthMap = {}; const runningProcs = new Map();
 
