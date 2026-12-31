@@ -1,35 +1,61 @@
 {
   "name": "creche-dos-bots",
-  "displayName": "Creche dos Agentes V5.1 (Mission Control)",
+  "displayName": "Creche dos Agentes V6.3 (Free Multi-Router Engine)",
   "description": "Orquestrador multi-agente real com barras de utilização ao vivo, injeção de SKILL.md, pipeline de 5 fases estilo Soneek e prova real.",
-  "version": "5.1.1",
+  "version": "6.3.0",
   "publisher": "local-dev",
   "repository": {
     "type": "git",
     "url": "https://github.com/hfkyxg/creche-dos-agentes.git"
   },
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Other"],
-  "activationEvents": ["onStartupFinished"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./extension.js",
   "contributes": {
     "viewsContainers": {
       "activitybar": [
-        { "id": "crecheAgentesContainer", "title": "Creche dos Agentes", "icon": "media/agentes-icon.svg" }
+        {
+          "id": "crecheAgentesContainer",
+          "title": "Creche dos Agentes",
+          "icon": "media/agentes-icon.svg"
+        }
       ]
     },
     "views": {
       "crecheAgentesContainer": [
-        { "type": "webview", "id": "crecheAgentesSidebar", "name": "Habitat dos Agentes" }
+        {
+          "type": "webview",
+          "id": "crecheAgentesSidebar",
+          "name": "Habitat dos Agentes"
+        }
       ]
     },
     "commands": [
-      { "command": "crecheDosBots.open", "title": "Creche dos Agentes: Abrir Mission Control" },
-      { "command": "crecheDosBots.toggleImmersion", "title": "Creche dos Agentes: Alternar Imersão IDE" },
-      { "command": "crecheDosBots.startOmniRoute", "title": "Creche dos Agentes: Iniciar Gateway OmniRoute" }
+      {
+        "command": "crecheDosBots.open",
+        "title": "Creche dos Agentes: Abrir Mission Control"
+      },
+      {
+        "command": "crecheDosBots.toggleImmersion",
+        "title": "Creche dos Agentes: Alternar Imersão IDE"
+      },
+      {
+        "command": "crecheDosBots.startOmniRoute",
+        "title": "Creche dos Agentes: Iniciar Gateway OmniRoute"
+      }
     ],
     "keybindings": [
-      { "command": "crecheDosBots.open", "key": "ctrl+shift+alt+c" }
+      {
+        "command": "crecheDosBots.open",
+        "key": "ctrl+shift+alt+c"
+      }
     ]
   }
 }

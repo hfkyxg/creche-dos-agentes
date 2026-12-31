@@ -7,3 +7,5 @@ test/**
 src/**
 tailwind.config.js
 package-lock.json
+
+_archive/**

@@ -1,72 +1,55 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Creche dos Agentes V5.1 • Mission Control</title>
+  <title>Creche dos Agentes V6.2 • STDIN Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; }
-    body {
-      background: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.13), transparent 42%),
-                  radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.15), transparent 45%),
-                  #0b1120;
-      color: #e2e8f0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      overflow: hidden;
-    }
-    .glass-panel { background: rgba(15, 23, 42, 0.70); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
-    .glass-card { background: rgba(20, 30, 52, 0.62); border: 1px solid rgba(148, 163, 184, 0.13); }
-    .pixel-art { image-rendering: pixelated; image-rendering: crisp-edges; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
-    @keyframes petIdle { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
-    @keyframes petWork { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
-    .pet-idle { animation: petIdle 2s steps(2, end) infinite; }
-    .pet-working { animation: petWork 0.55s steps(2, end) infinite; }
+    *{box-sizing:border-box}
+    body{background:radial-gradient(circle at 12% 10%,rgba(56,189,248,.13),transparent 42%),radial-gradient(circle at 86% 18%,rgba(167,139,250,.15),transparent 45%),#0b1120;color:#e2e8f0;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden}
+    .glass-panel{background:rgba(15,23,42,.72);backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,.14)}
+    .glass-card{background:rgba(20,30,52,.62);border:1px solid rgba(148,163,184,.13)}
+    .pixel-art{image-rendering:pixelated;image-rendering:crisp-edges}
+    ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:9999px}
+    @keyframes petIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+    @keyframes petWork{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+    .pet-idle{animation:petIdle 2s steps(2,end) infinite}.pet-working{animation:petWork .55s steps(2,end) infinite}
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
-
-  <!-- TOP BAR -->
   <header class="h-12 glass-panel border-b border-white/10 px-3.5 flex items-center justify-between shrink-0 gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
       <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
       <span class="font-bold text-sm text-white">Creche dos <span class="text-sky-400">Agentes</span></span>
-      <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v5.1 MISSION CONTROL</span>
+      <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v6.3 FREE ENGINE</span>
       <span id="workspace-path" class="hidden md:inline text-xs font-mono text-slate-400 truncate max-w-[220px] pl-2 border-l border-white/10">...</span>
       <span id="workspace-branch" class="text-xs font-mono text-emerald-300"></span>
     </div>
-
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-preflight" class="text-xs px-2.5 py-1 rounded-full bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-200 transition" title="Testar saúde real das CLIs">🩺 Testar CLIs</button>
-      <button id="btn-omniroute" class="text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition font-mono">OmniRoute</button>
-      <button id="btn-immersion" class="text-xs px-2.5 py-1 rounded-full bg-purple-400/15 hover:bg-purple-400/25 border border-purple-400/35 text-purple-200 transition">✨ Imersão</button>
-      <button id="btn-manage" class="text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">⚙️ Agentes</button>
-      <button id="btn-toggle-habitat" class="text-xs px-2 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-200 transition" title="Recolher/Mostrar Habitat">🌿</button>
+      <button id="btn-preflight" class="text-xs px-2.5 py-1 rounded-full bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-200 transition">🩺 Testar Agentes</button>
+      <button id="btn-omniroute" class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 font-mono">OmniRoute</button>
+      <button id="btn-immersion" class="text-xs px-2.5 py-1 rounded-full bg-purple-400/15 border border-purple-400/35 text-purple-200">✨ Imersão</button>
+      <button id="btn-manage" class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-200">⚙️ Agentes</button>
+      <button id="btn-toggle-habitat" class="text-xs px-2 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-200">🌿</button>
     </div>
   </header>
 
   <div class="flex-1 flex min-h-0 overflow-hidden">
-    <!-- SIDEBAR ESQUERDA (Cards com Barras de Utilização Reais) -->
     <aside class="w-72 glass-panel border-r border-white/10 flex flex-col shrink-0">
       <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between">
         <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Agentes Ativos</span>
         <div class="flex items-center gap-2">
           <span id="cli-summary-badge" class="text-[10px] font-mono text-slate-400">0 tok</span>
-          <button id="btn-reset-usage" class="text-[10px] font-mono text-slate-500 hover:text-sky-300 transition" title="Zerar contadores de utilização da sessão">zerar</button>
+          <button id="btn-reset-usage" class="text-[10px] font-mono text-slate-500 hover:text-sky-300">zerar</button>
         </div>
       </div>
       <div id="agent-cards" class="flex-1 overflow-y-auto p-2.5 space-y-2.5"></div>
-      <div id="preflight-box" class="hidden p-2.5 border-t border-white/10 bg-slate-950/60 text-[11px] font-mono space-y-1 max-h-44 overflow-y-auto"></div>
+      <div id="preflight-box" class="hidden p-2.5 border-t border-white/10 bg-slate-950/60 text-[11px] font-mono space-y-1 max-h-48 overflow-y-auto"></div>
     </aside>
 
-    <!-- ÁREA PRINCIPAL -->
     <main class="flex-1 flex flex-col min-w-0">
-      <!-- HABITAT COMPACTO -->
       <section id="habitat-bar" class="border-b border-white/10 bg-gradient-to-b from-slate-900/70 to-emerald-950/20 px-4 py-2 shrink-0 flex items-center justify-between gap-3 overflow-x-auto">
         <div id="habitat-pets" class="flex items-center gap-4"></div>
         <div id="proof-banner" class="hidden sm:flex items-center gap-2 text-xs font-mono px-3 py-1 rounded-full border border-white/10 bg-slate-950/60 text-slate-300 shrink-0">
@@ -74,15 +57,12 @@
         </div>
       </section>
 
-      <!-- ABAS -->
       <div class="h-11 glass-panel border-b border-white/10 px-3.5 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-xl border border-white/10 text-xs">
           <button data-tab="mission" class="tab-btn px-3 py-1 rounded-lg font-medium">Mission Control</button>
           <button data-tab="terminal" class="tab-btn px-3 py-1 rounded-lg font-medium">Terminal</button>
           <button data-tab="files" class="tab-btn px-3 py-1 rounded-lg font-medium">Arquivos</button>
-          <button data-tab="diff" class="tab-btn px-3 py-1 rounded-lg font-medium flex items-center gap-1">
-            Git Diff <span id="diff-pill" class="text-[10px] font-mono px-1.5 rounded-full bg-emerald-400/15 text-emerald-300">limpo</span>
-          </button>
+          <button data-tab="diff" class="tab-btn px-3 py-1 rounded-lg font-medium flex items-center gap-1">Git Diff <span id="diff-pill" class="text-[10px] font-mono px-1.5 rounded-full bg-emerald-400/15 text-emerald-300">limpo</span></button>
         </div>
         <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
           <span id="active-editor-pill" class="hidden lg:inline text-sky-300"></span>
@@ -90,34 +70,29 @@
         </div>
       </div>
 
-      <!-- CONTEÚDO DA ABA -->
       <div id="main-body" class="flex-1 flex flex-col min-h-0 overflow-hidden"></div>
     </main>
   </div>
 
-  <!-- DRAWER DE DETALHE -->
   <div id="modal-detail" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="glass-panel rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-        <div>
-          <h3 id="detail-title" class="text-sm font-bold text-white">Detalhe da Etapa</h3>
-          <p id="detail-sub" class="text-[11px] font-mono text-slate-400"></p>
-        </div>
+        <div><h3 id="detail-title" class="text-sm font-bold text-white">Detalhe</h3><p id="detail-sub" class="text-[11px] font-mono text-slate-400"></p></div>
         <button id="btn-close-detail" class="text-slate-400 hover:text-white px-2 py-1">✕</button>
       </div>
       <pre id="detail-body" class="flex-1 overflow-auto p-4 font-mono text-xs text-slate-200 whitespace-pre-wrap select-text"></pre>
     </div>
   </div>
 
-  <!-- MODAL DE AGENTES -->
   <div id="modal-manage" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="glass-panel rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white">⚙️ Agentes Ativos & Comandos CLI</h3>
+        <h3 class="text-sm font-bold text-white">⚙️ Agentes & Modelos Gratuitos (STDIN UTF-8)</h3>
         <button id="btn-close-manage" class="text-slate-400 hover:text-white px-2 py-1">✕</button>
       </div>
       <div id="manage-list" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
-      <div class="px-4 py-3 border-t border-white/10 flex justify-end">
+      <div class="px-4 py-3 border-t border-white/10 flex justify-between items-center">
+        <span class="text-[11px] font-mono text-slate-400">Modelos reais validados via opencode models.</span>
         <button id="btn-save-manage" class="px-4 py-1.5 rounded-xl bg-sky-400 text-slate-950 text-xs font-bold">Salvar</button>
       </div>
     </div>
@@ -128,74 +103,65 @@
     const post = (m) => vscode && vscode.postMessage(m);
     const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const nowTime = () => { const d = new Date(); return `${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`; };
-    const fmtTok = (n) => {
-      const v = Number(n || 0);
-      if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
-      if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
-      return String(v);
-    };
+    const fmtTok = (n) => { const v = Number(n || 0); return v >= 1e6 ? `${(v/1e6).toFixed(1)}M` : v >= 1e3 ? `${(v/1e3).toFixed(1)}k` : String(v); };
 
-    function getPetSVG(type, size = 40) {
+    function getPetSVG(type, size = 36) {
       const svgs = {
         deepseek: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="3" y="11" width="18" height="8" fill="#4D6BFE"/><rect x="5" y="9" width="14" height="2" fill="#819CFF"/><rect x="3" y="18" width="12" height="3" fill="#E0E7FF"/><rect x="21" y="14" width="5" height="4" fill="#4D6BFE"/><rect x="25" y="10" width="4" height="4" fill="#6380FF"/><rect x="6" y="13" width="3" height="3" fill="#0f172a"/><rect x="6" y="13" width="1" height="1" fill="#fff"/></svg>`,
         opencode: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="5" width="20" height="21" fill="#F1F5F9"/><rect x="10" y="9" width="12" height="13" fill="#0f172a"/><rect x="12" y="11" width="2" height="2" fill="#38BDF8"/><rect x="18" y="11" width="2" height="2" fill="#38BDF8"/><rect x="12" y="16" width="8" height="4" fill="#64748B"/></svg>`,
         gemini: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="15" y="3" width="2" height="26" fill="#4285F4"/><rect x="3" y="15" width="26" height="2" fill="#38BDF8"/><rect x="10" y="10" width="12" height="12" fill="#A78BFA"/><rect x="13" y="13" width="6" height="6" fill="#fff"/></svg>`,
-        claude: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="8" width="20" height="13" fill="#D97757"/><rect x="9" y="12" width="3" height="3" fill="#0f172a"/><rect x="20" y="12" width="3" height="3" fill="#0f172a"/><rect x="7" y="21" width="3" height="5" fill="#D97757"/><rect x="22" y="21" width="3" height="5" fill="#D97757"/></svg>`,
-        codex: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="6" width="20" height="20" fill="#60A5FA"/><rect x="11" y="11" width="10" height="10" fill="#0f172a"/><rect x="14" y="14" width="4" height="4" fill="#93C5FD"/></svg>`
+        claude: `<svg class="pixel-art" width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="6" y="8" width="20" height="13" fill="#D97757"/><rect x="9" y="12" width="3" height="3" fill="#0f172a"/><rect x="20" y="12" width="3" height="3" fill="#0f172a"/><rect x="7" y="21" width="3" height="5" fill="#D97757"/><rect x="22" y="21" width="3" height="5" fill="#D97757"/></svg>`
       };
       return svgs[type] || svgs.deepseek;
     }
 
+    // 3 agentes gratuitos reais validados na sua instalação do OpenCode
     const DEFAULT_AGENTS = [
-      { id: 'deepseek', enabled: true, tier: 'simples', name: 'DeepSeek', role: 'Rápido • Execução', cmdTemplate: 'opencode run -m opencode/deepseek-v4.1-flash-free "{prompt}"', cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
-      { id: 'opencode', enabled: true, tier: 'media', name: 'OpenCode', role: 'OmniRoute • Balanceado', cmdTemplate: 'opencode run -m omniroute/auto "{prompt}"', cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
-      { id: 'gemini', enabled: true, tier: 'complexa', name: 'Gemini', role: 'Arquitetura • Revisão', cmdTemplate: 'gemini -p "{prompt}"', cliBin: 'gemini', mascot: 'gemini', color: '#a78bfa', status: 'idle', tokensUsed: 0, maxContext: 1000000, runs: 0, lastDuration: 0 },
-      { id: 'claude', enabled: false, tier: 'complexa', name: 'Claude', role: 'Direção', cmdTemplate: 'claude -p "{prompt}"', cliBin: 'claude', mascot: 'claude', color: '#D97757', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
-      { id: 'codex', enabled: false, tier: 'media', name: 'Codex', role: 'Revisor', cmdTemplate: 'codex "{prompt}"', cliBin: 'codex', mascot: 'codex', color: '#60a5fa', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 }
+      { id: 'deepseek', enabled: true, tier: 'simples', name: 'DeepSeek Flash', role: 'Executor • V4.1 Flash Free', cmdTemplate: 'opencode run -m opencode/deepseek-v4.1-flash-free', cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
+      { id: 'flint', enabled: true, tier: 'media', name: 'Flint v1.1', role: 'Implementação • Free', cmdTemplate: 'opencode run -m opencode/flint-v1.1-free', cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', tokensUsed: 0, maxContext: 200000, runs: 0, lastDuration: 0 },
+      { id: 'nemotron', enabled: true, tier: 'complexa', name: 'Nemotron Super', role: 'Arquitetura • Super Free', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-super-vl-free', cliBin: 'opencode', mascot: 'gemini', color: '#a78bfa', status: 'idle', tokensUsed: 0, maxContext: 256000, runs: 0, lastDuration: 0 },
+      { id: 'lightning', enabled: false, tier: 'simples', name: 'Nemotron Fast', role: 'Ultra-Rápido • Lightning Free', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-lightning-free', cliBin: 'opencode', mascot: 'claude', color: '#34d399', status: 'idle', tokensUsed: 0, maxContext: 128000, runs: 0, lastDuration: 0 }
     ];
 
     const PHASES = ['Planejar', 'Executar', 'Validar', 'Revisar', 'Entregar'];
+    const loadLocal = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 
     const state = {
-      workspacePath: '...',
-      branch: '',
-      activeEditorFile: '',
-      immersionActive: true,
-      omniOnline: false,
-      cliStatus: {},
-      skills: [],
-      forcedSkills: [],
-      agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
-      activeAgentId: 'deepseek',
-      activeTab: 'mission',
-      executorMode: 'auto',
-      running: false,
-      stage: -1,
-      objective: 'Aguardando tarefa',
-      activeSkillsRun: [],
-      elapsed: 0,
-      timer: null,
-      steps: [],
-      deliveries: [],
-      activities: [],
-      proof: null,
-      termLogs: [],
-      files: {},
-      selectedFile: '',
-      diffText: '',
-      diffStats: { add: 0, del: 0, files: 0 }
+      workspacePath: '...', branch: '', activeEditorFile: '', immersionActive: true, omniOnline: false, cliStatus: {},
+      skills: [], forcedSkills: [], agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)), activeAgentId: 'deepseek',
+      activeTab: 'mission', executorMode: 'direct', running: false, stage: -1, objective: 'Aguardando tarefa',
+      activeSkillsRun: [], elapsed: 0, timer: null, steps: [], deliveries: [], activities: [], proof: null,
+      draftTask: '', promptHistory: loadLocal('creche_v62_ph'), promptHistIdx: -1, promptDraftBackup: '',
+      draftTerm: '', termHistory: loadLocal('creche_v62_th'), termHistIdx: -1, termDraftBackup: '',
+      termLogs: [], files: {}, selectedFile: '', diffText: '', diffStats: { add: 0, del: 0, files: 0 }
     };
 
-    const enabledAgents = () => { const list = state.agents.filter(a => a.enabled); return list.length ? list : [state.agents[0]]; };
+    const enabledAgents = () => { const l = state.agents.filter(a => a.enabled); return l.length ? l : [state.agents[0]]; };
     const findAgent = (id) => state.agents.find(a => a.id === id) || enabledAgents()[0];
     const persistAgents = () => post({ type: 'saveConfig', agents: state.agents.map(a => ({ ...a, status: 'idle' })) });
+
+    function persistHistories() {
+      try {
+        localStorage.setItem('creche_v62_ph', JSON.stringify(state.promptHistory.slice(-40)));
+        localStorage.setItem('creche_v62_th', JSON.stringify(state.termHistory.slice(-40)));
+      } catch {}
+      post({ type: 'saveHistory', promptHistory: state.promptHistory.slice(-40), termHistory: state.termHistory.slice(-40) });
+    }
+
+    function pushHist(listKey, text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const arr = state[listKey];
+      if (arr[arr.length - 1] !== clean) arr.push(clean);
+      if (arr.length > 40) state[listKey] = arr.slice(-40);
+      persistHistories();
+    }
 
     function openDetail(title, sub, body) {
       document.getElementById('detail-title').textContent = title;
       document.getElementById('detail-sub').textContent = sub;
-      document.getElementById('detail-body').textContent = body || '(sem saída registrada)';
-      const m = document.getElementById('modal-detail');
-      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('detail-body').textContent = body || '(vazio)';
+      const m = document.getElementById('modal-detail'); m.classList.remove('hidden'); m.classList.add('flex');
     }
 
     function renderTopAndSidebar() {
@@ -204,11 +170,9 @@
       document.getElementById('active-editor-pill').textContent = state.activeEditorFile ? `📝 ${state.activeEditorFile}` : '';
       document.getElementById('diff-pill').textContent = state.diffStats.files ? `+${state.diffStats.add}/-${state.diffStats.del}` : 'limpo';
 
-      const omniBtn = document.getElementById('btn-omniroute');
-      omniBtn.textContent = state.omniOnline ? '● OmniRoute ON' : '○ OmniRoute OFF';
-      omniBtn.className = state.omniOnline
-        ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 font-mono'
-        : 'text-xs px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 font-mono';
+      const ob = document.getElementById('btn-omniroute');
+      ob.textContent = state.omniOnline ? '● OmniRoute ON' : '○ OmniRoute OFF';
+      ob.className = state.omniOnline ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 font-mono' : 'text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-400 font-mono';
 
       document.querySelectorAll('.tab-btn').forEach(b => {
         const active = b.dataset.tab === state.activeTab;
@@ -216,289 +180,186 @@
       });
 
       const list = enabledAgents();
-      const totalTok = list.reduce((sum, a) => sum + (a.tokensUsed || 0), 0);
-      document.getElementById('cli-summary-badge').textContent = `~${fmtTok(totalTok)} tok`;
+      document.getElementById('cli-summary-badge').textContent = `~${fmtTok(list.reduce((s, a) => s + (a.tokensUsed || 0), 0))} tok`;
 
       document.getElementById('agent-cards').innerHTML = list.map(a => {
         const bin = (a.cliBin || a.cmdTemplate.split(' ')[0]).toLowerCase();
         const binOk = state.cliStatus[bin];
         const stColor = a.status === 'working' ? 'text-sky-300 animate-pulse' : a.status === 'alert' ? 'text-rose-300' : a.status === 'done' ? 'text-emerald-300' : 'text-slate-400';
-        const maxCtx = a.maxContext || 200000;
-        const used = a.tokensUsed || 0;
-        const pct = Math.min(100, Math.round((used / maxCtx) * 100));
+        const maxCtx = a.maxContext || 200000, used = a.tokensUsed || 0, pct = Math.min(100, Math.round((used / maxCtx) * 100));
         const barColor = pct >= 90 ? '#f87171' : pct >= 70 ? '#fbbf24' : a.color;
-
         return `
           <div data-ag="${a.id}" class="ag-card p-2.5 rounded-xl border cursor-pointer transition ${a.id === state.activeAgentId ? 'border-sky-400/50 bg-white/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}">
             <div class="flex items-center gap-2.5 mb-2">
               ${getPetSVG(a.mascot, 34)}
               <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-white truncate">${esc(a.name)}</span>
-                  <span class="text-[10px] font-mono ${stColor}">${a.status}</span>
-                </div>
-                <div class="text-[10px] font-mono text-slate-400 truncate">
-                  ${esc(a.tier)} • <span class="${binOk === false ? 'text-rose-300' : 'text-emerald-300'}">${binOk === false ? bin + ' ✕' : bin + ' ✓'}</span>
-                </div>
+                <div class="flex items-center justify-between"><span class="text-xs font-bold text-white truncate">${esc(a.name)}</span><span class="text-[10px] font-mono ${stColor}">${a.status}</span></div>
+                <div class="text-[10px] font-mono text-slate-400 truncate">${esc(a.tier)} • <span class="${binOk === false ? 'text-rose-300' : 'text-emerald-300'}">${binOk === false ? bin + ' ✕' : bin + ' ✓'}</span></div>
               </div>
             </div>
-
-            <!-- Barra Real de Utilização de Contexto -->
             <div class="space-y-1">
-              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                <span>${pct}% ctx</span>
-                <span>${fmtTok(used)} / ${fmtTok(maxCtx)}</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/5">
-                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${barColor};"></div>
-              </div>
-              <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-0.5">
-                <span>${a.runs || 0} exec.</span>
-                <span>${a.lastDuration ? a.lastDuration + 's última' : 'pronto'}</span>
-              </div>
+              <div class="flex justify-between text-[10px] font-mono text-slate-400"><span>${pct}% ctx</span><span>${fmtTok(used)} / ${fmtTok(maxCtx)}</span></div>
+              <div class="w-full h-1.5 rounded-full bg-slate-950/80 overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${pct}%;background:${barColor}"></div></div>
+              <div class="flex justify-between text-[10px] font-mono text-slate-500"><span>${a.runs || 0} exec.</span><span>${a.lastDuration ? a.lastDuration + 's' : 'pronto'}</span></div>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
-
       document.querySelectorAll('.ag-card').forEach(el => el.addEventListener('click', () => { state.activeAgentId = el.dataset.ag; renderAll(); }));
 
       document.getElementById('habitat-pets').innerHTML = list.map(a => `
         <div class="flex items-center gap-2">
           <div class="${a.status === 'working' ? 'pet-working' : 'pet-idle'}">${getPetSVG(a.mascot, 36)}</div>
-          <div>
-            <div class="text-xs font-bold text-white leading-tight">${esc(a.name)}</div>
-            <div class="text-[10px] font-mono text-slate-400">${esc(a.role)}</div>
-          </div>
-        </div>
-      `).join('');
+          <div><div class="text-xs font-bold text-white">${esc(a.name)}</div><div class="text-[10px] font-mono text-slate-400">${esc(a.role)}</div></div>
+        </div>`).join('');
 
       if (state.proof) {
-        const pb = document.getElementById('proof-banner');
-        const pt = document.getElementById('proof-banner-text');
+        const pb = document.getElementById('proof-banner'), pt = document.getElementById('proof-banner-text');
         const ok = state.proof.verdict === 'VERIFICADO';
         pb.className = `hidden sm:flex items-center gap-2 text-xs font-mono px-3 py-1 rounded-full border shrink-0 ${ok ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200' : 'border-amber-400/40 bg-amber-400/15 text-amber-200'}`;
         pt.textContent = state.proof.verdictDetail;
       }
     }
 
-    function renderMissionControl() {
+    function renderMission() {
       const stagesHtml = PHASES.map((p, i) => {
-        const done = i < state.stage || (!state.running && state.stage === 4);
-        const cur = i === state.stage && state.running;
-        const cls = done ? 'text-emerald-300 border-emerald-400/35 bg-emerald-400/15'
-          : cur ? 'text-white border-sky-400 bg-sky-400/25 font-semibold'
-          : 'text-slate-500 border-white/10 bg-white/5';
+        const done = i < state.stage || (!state.running && state.stage === 4), cur = i === state.stage && state.running;
+        const cls = done ? 'text-emerald-300 border-emerald-400/35 bg-emerald-400/15' : cur ? 'text-white border-sky-400 bg-sky-400/25 font-semibold' : 'text-slate-500 border-white/10 bg-white/5';
         return `<span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${cls}">${done ? '✓' : cur ? '▸' : '○'} ${p}</span>`;
       }).join('<span class="text-slate-600 text-xs">→</span>');
 
-      const stepsHtml = state.steps.length ? state.steps.map(s => {
-        const icon = s.status === 'done' ? '<span class="text-emerald-300">✓</span>' : s.status === 'running' ? '<span class="text-sky-300 animate-pulse">▸</span>' : s.status === 'error' ? '<span class="text-rose-400">✕</span>' : '<span class="text-slate-500">○</span>';
-        return `
-          <div data-step-id="${s.id}" class="step-row flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/5 cursor-pointer text-xs font-mono transition">
-            <div class="flex items-center gap-2 min-w-0">
-              ${icon}
-              <span class="text-sky-300 shrink-0">${esc(s.agentName || s.tier)}</span>
-              <span class="text-slate-200 truncate">${esc(s.title)}</span>
-            </div>
-            <span class="text-[10px] text-slate-400 shrink-0">${s.duration ? s.duration + 's • ver detalhe' : s.status}</span>
-          </div>
-        `;
-      }).join('') : `<div class="text-xs font-mono text-slate-500 py-2">O plano numerado aparecerá aqui assim que você enviar uma tarefa.</div>`;
+      const stepsHtml = state.steps.length ? state.steps.map(s => `
+        <div data-step-id="${s.id}" class="step-row flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/5 cursor-pointer text-xs font-mono">
+          <div class="flex items-center gap-2 min-w-0"><span>${s.status === 'done' ? '✓' : s.status === 'running' ? '▸' : s.status === 'error' ? '✕' : '○'}</span><span class="text-sky-300 shrink-0">${esc(s.agentName || s.tier)}</span><span class="text-slate-200 truncate">${esc(s.title)}</span></div>
+          <span class="text-[10px] text-slate-400 shrink-0">${s.duration ? s.duration + 's' : s.status}</span>
+        </div>`).join('') : '<div class="text-xs font-mono text-slate-500 py-2">O plano aparecerá aqui ao enviar uma tarefa.</div>';
 
-      const deliveriesHtml = state.deliveries.length ? state.deliveries.map((d, idx) => `
-        <div data-del-idx="${idx}" class="del-row p-2 rounded-lg hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0 transition">
-          <div class="flex items-center justify-between text-xs font-mono">
-            <span class="font-semibold" style="color:${d.color}">${d.ok === false ? '✕' : '✓'} ${esc(d.agentName)} <span class="text-slate-400 font-normal">• ${esc(d.role)}</span></span>
-            <span class="text-[10px] text-slate-400">${d.duration}s • ~${fmtTok(d.tokens)} tok</span>
-          </div>
+      const delHtml = state.deliveries.length ? state.deliveries.map((d, i) => `
+        <div data-del-idx="${i}" class="del-row p-2 rounded-lg hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0">
+          <div class="flex justify-between text-xs font-mono"><span class="font-semibold" style="color:${d.color}">${d.ok === false ? '✕' : '✓'} ${esc(d.agentName)} <span class="text-slate-400 font-normal">• ${esc(d.role)}</span></span><span class="text-[10px] text-slate-400">${d.duration}s • ~${fmtTok(d.tokens)} tok</span></div>
           <div class="text-[11px] text-slate-300 truncate mt-0.5">${esc(d.summary)}</div>
-        </div>
-      `).join('') : `<div class="text-xs font-mono text-slate-500 py-2">Nenhuma entrega ainda. Clique em qualquer entrega para abrir a saída completa.</div>`;
+        </div>`).join('') : '<div class="text-xs font-mono text-slate-500 py-2">Clique em qualquer entrega para abrir o log completo.</div>';
 
-      const activitiesHtml = state.activities.length ? state.activities.map(a => `
-        <div class="flex items-start gap-2 text-[11px] font-mono">
-          <span class="text-slate-500 shrink-0">${a.time}</span>
-          <span class="w-20 shrink-0 font-semibold truncate" style="color:${a.color}">${esc(a.agent)}</span>
-          <span class="text-slate-300 break-words">${esc(a.text)}</span>
-        </div>
-      `).join('') : `<div class="text-[11px] font-mono text-slate-500">Feed limpo de eventos (sem stdout cru).</div>`;
+      const actHtml = state.activities.length ? state.activities.map(a => `<div class="flex items-start gap-2 text-[11px] font-mono"><span class="text-slate-500 shrink-0">${a.time}</span><span class="w-20 shrink-0 font-semibold truncate" style="color:${a.color}">${esc(a.agent)}</span><span class="text-slate-300 break-words">${esc(a.text)}</span></div>`).join('') : '<div class="text-[11px] font-mono text-slate-500">Feed limpo de eventos.</div>';
 
-      const skillChips = state.skills.map(s => {
-        const active = state.forcedSkills.includes(s.name);
-        return `<button type="button" data-skill="${esc(s.name)}" class="skill-chip text-[10px] font-mono px-2 py-0.5 rounded-full border transition ${active ? 'bg-purple-400/25 border-purple-400 text-purple-100' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}">${active ? '✓ ' : ''}${esc(s.name)}</button>`;
+      const chips = state.skills.map(s => {
+        const on = state.forcedSkills.includes(s.name);
+        return `<button type="button" data-skill="${esc(s.name)}" class="skill-chip text-[10px] font-mono px-2 py-0.5 rounded-full border ${on ? 'bg-purple-400/25 border-purple-400 text-purple-100' : 'bg-white/5 border-white/10 text-slate-400'}">${on ? '✓ ' : ''}${esc(s.name)}</button>`;
       }).join('');
 
-      const execOpts = `<option value="auto" ${state.executorMode === 'auto' ? 'selected' : ''}>⚡ Auto-Router (5 Fases)</option>` +
-        enabledAgents().map(a => `<option value="${a.id}" ${state.executorMode === a.id ? 'selected' : ''}>Manual: ${esc(a.name)}</option>`).join('');
+      const execOpts = `<option value="direct" ${state.executorMode === 'direct' ? 'selected' : ''}>⚡ Direto Verificado</option><option value="auto" ${state.executorMode === 'auto' ? 'selected' : ''}>🧠 Pipeline Multi-Etapas</option>` + enabledAgents().map(a => `<option value="${a.id}" ${state.executorMode === a.id ? 'selected' : ''}>Manual: ${esc(a.name)}</option>`).join('');
 
       return `
         <div class="px-4 py-2 border-b border-white/10 bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-1.5 overflow-x-auto">${stagesHtml}</div>
           <div class="flex items-center gap-2 text-xs font-mono">
-            <span class="${state.running ? 'text-amber-300 animate-pulse' : 'text-emerald-300'}">${state.running ? `AO VIVO ${state.elapsed}s` : 'PRONTO'}</span>
-            ${state.running ? `<button id="btn-stop" class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300">■ Parar</button>` : ''}
+            <span id="live-elapsed" class="${state.running ? 'text-amber-300 animate-pulse' : 'text-emerald-300'}">${state.running ? `AO VIVO ${state.elapsed}s` : 'PRONTO'}</span>
+            ${state.running ? '<button id="btn-stop" class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300">■ Parar</button>' : ''}
           </div>
         </div>
-
         <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3.5 min-h-0 overflow-y-auto">
           <div class="lg:col-span-7 flex flex-col gap-3 min-h-0">
-            <div class="glass-card rounded-2xl p-3 shrink-0">
-              <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
-                <span>EM AÇÃO</span>
-                <span>${state.activeSkillsRun.length ? 'Skills injetadas: ' + state.activeSkillsRun.join(', ') : 'Auto-Skills'}</span>
-              </div>
-              <div class="text-xs font-semibold text-white">${esc(state.objective)}</div>
-            </div>
-
-            <div class="glass-card rounded-2xl p-3 shrink-0">
-              <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                <span>Plano Numerado</span>
-                <span class="font-mono text-[10px] text-slate-400">${state.steps.filter(s=>s.status==='done').length}/${state.steps.length} etapas</span>
-              </div>
-              <div class="space-y-0.5">${stepsHtml}</div>
-            </div>
-
-            <div class="glass-card rounded-2xl p-3 flex-1 min-h-[120px] overflow-y-auto">
-              <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                <span>Quem já entrou</span>
-                <span class="font-mono text-[10px] text-slate-400">clique p/ ver saída completa</span>
-              </div>
-              <div>${deliveriesHtml}</div>
-            </div>
+            <div class="glass-card rounded-2xl p-3 shrink-0"><div class="flex justify-between text-[11px] font-mono text-slate-400 mb-1"><span>EM AÇÃO</span><span>${state.activeSkillsRun.length ? 'Skills: ' + state.activeSkillsRun.join(', ') : 'Auto-Skills'}</span></div><div class="text-xs font-semibold text-white">${esc(state.objective)}</div></div>
+            <div class="glass-card rounded-2xl p-3 shrink-0"><div class="flex justify-between text-[11px] font-semibold uppercase text-slate-300 mb-1.5"><span>Plano Numerado</span><span class="font-mono text-[10px] text-slate-400">${state.steps.filter(s=>s.status==='done').length}/${state.steps.length}</span></div><div class="space-y-0.5">${stepsHtml}</div></div>
+            <div class="glass-card rounded-2xl p-3 flex-1 min-h-[120px] overflow-y-auto"><div class="flex justify-between text-[11px] font-semibold uppercase text-slate-300 mb-1.5"><span>Quem já entrou</span><span class="font-mono text-[10px] text-slate-400">clique p/ ver saída</span></div><div>${delHtml}</div></div>
           </div>
-
           <div class="lg:col-span-5 flex flex-col gap-3 min-h-0">
-            ${state.proof ? `
-              <div class="rounded-2xl p-3 border ${state.proof.verdict === 'VERIFICADO' ? 'border-emerald-400/40 bg-emerald-400/10' : 'border-amber-400/40 bg-amber-400/10'} shrink-0">
-                <div class="text-xs font-bold ${state.proof.verdict === 'VERIFICADO' ? 'text-emerald-300' : 'text-amber-300'}">🛡️ Prova Real: ${esc(state.proof.verdict)}</div>
-                <div class="text-[11px] font-mono text-slate-200 mt-0.5">${esc(state.proof.verdictDetail)}</div>
-                ${state.proof.changedFiles?.length ? `<div class="text-[10px] font-mono text-slate-300 mt-1 truncate">Arquivos: ${state.proof.changedFiles.map(c=>c.file).join(', ')}</div>` : ''}
-              </div>
-            ` : ''}
-
-            <div class="glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-[200px]">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-2">Atividade</div>
-              <div id="activity-feed" class="flex-1 overflow-y-auto space-y-1.5 pr-1">${activitiesHtml}</div>
-            </div>
+            ${state.proof ? `<div class="rounded-2xl p-3 border ${state.proof.verdict === 'VERIFICADO' ? 'border-emerald-400/40 bg-emerald-400/10' : 'border-amber-400/40 bg-amber-400/10'} shrink-0"><div class="text-xs font-bold ${state.proof.verdict === 'VERIFICADO' ? 'text-emerald-300' : 'text-amber-300'}">🛡️ Prova Real: ${esc(state.proof.verdict)}</div><div class="text-[11px] font-mono text-slate-200 mt-0.5">${esc(state.proof.verdictDetail)}</div></div>` : ''}
+            <div class="glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-[200px]"><div class="text-[11px] font-semibold uppercase text-slate-300 mb-2">Atividade</div><div id="activity-feed" class="flex-1 overflow-y-auto space-y-1.5 pr-1">${actHtml}</div></div>
           </div>
         </div>
-
         <form id="form-mission" class="p-3 border-t border-white/10 glass-panel shrink-0 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <select id="sel-exec" class="px-2.5 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-emerald-300">${execOpts}</select>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[10px] font-mono text-slate-400">Skills (${state.skills.length}):</span>
-              ${skillChips || '<span class="text-[10px] font-mono text-slate-500">nenhuma</span>'}
+            <div class="flex items-center gap-2">
+              <select id="sel-exec" class="px-2.5 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-emerald-300">${execOpts}</select>
+              ${state.promptHistory.length ? `<button type="button" id="btn-recover-prompt" class="text-[11px] font-mono px-2.5 py-1 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/35 text-sky-200">↩ Última (${state.promptHistory.length})</button>` : ''}
             </div>
+            <div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-mono text-slate-400">Skills (${state.skills.length}):</span>${chips || '<span class="text-[10px] font-mono text-slate-500">nenhuma</span>'}</div>
           </div>
           <div class="flex items-center gap-2 bg-slate-950/70 border border-white/15 focus-within:border-sky-400 rounded-2xl px-3.5 py-2">
             <span class="text-sky-400 font-mono text-xs font-bold">❯</span>
-            <input id="inp-task" type="text" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Descreva a tarefa (Planejar → Executar → Validar → Revisar → Entregar)..." ${state.running ? 'disabled' : ''} />
+            <input id="inp-task" type="text" value="${esc(state.draftTask)}" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Descreva a tarefa... (↑ / ↓ recupera instruções anteriores)" ${state.running ? 'disabled' : ''} />
             <button type="submit" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-purple-400 text-slate-950 text-xs font-bold disabled:opacity-40" ${state.running ? 'disabled' : ''}>Executar</button>
           </div>
-        </form>
-      `;
+        </form>`;
     }
 
-    function renderTerminal() {
-      const logs = state.termLogs.map(l => `<div class="${l.isErr ? 'text-amber-300' : 'text-slate-200'} whitespace-pre-wrap">${esc(l.text)}</div>`).join('') || '<div class="text-slate-500">Terminal real no workspace.</div>';
-      return `
-        <div id="term-out" class="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1 select-text">${logs}</div>
-        <form id="form-term" class="p-3 border-t border-white/10 glass-panel flex items-center gap-2">
-          <span class="text-emerald-300 font-mono text-xs font-bold">$</span>
-          <input id="inp-term" type="text" class="flex-1 bg-transparent text-xs font-mono text-white focus:outline-none" placeholder="Comando real..." />
-        </form>
-      `;
-    }
-
-    function renderFiles() {
-      const names = Object.keys(state.files);
-      if (!names.length) return '<div class="p-6 text-xs font-mono text-slate-400">Nenhum arquivo carregado.</div>';
-      return `
-        <div class="flex-1 flex min-h-0">
-          <div class="w-60 border-r border-white/10 p-2.5 overflow-y-auto space-y-1 font-mono text-xs">
-            ${names.map(f => `<button data-f="${esc(f)}" class="f-btn w-full text-left px-2 py-1 rounded-lg truncate ${f===state.selectedFile ? 'bg-sky-400/15 text-sky-200' : 'text-slate-300 hover:bg-white/5'}">📄 ${esc(f)}</button>`).join('')}
-          </div>
-          <div class="flex-1 flex flex-col min-h-0">
-            <div class="px-3 py-2 border-b border-white/10 flex justify-between items-center text-xs font-mono">
-              <span>${esc(state.selectedFile)}</span>
-              <button id="btn-open-ed" class="px-2.5 py-0.5 rounded-lg bg-sky-400/20 text-sky-200">Abrir no Editor</button>
-            </div>
-            <pre class="flex-1 overflow-auto p-3 font-mono text-xs text-slate-200 select-text">${esc(state.files[state.selectedFile] || '')}</pre>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderDiff() {
-      const has = Boolean(state.diffText && state.diffText.trim());
-      return `
-        <div class="flex-1 flex flex-col min-h-0 p-4 space-y-3 overflow-y-auto">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono text-slate-300">${has ? `${state.diffStats.files} arquivo(s) • +${state.diffStats.add}/-${state.diffStats.del}` : 'Working tree limpo.'}</span>
-            <div class="flex gap-2">
-              <button id="btn-git-add" ${!has ? 'disabled' : ''} class="px-3 py-1 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-40">git add -A</button>
-              <button id="btn-git-rev" ${!has ? 'disabled' : ''} class="px-3 py-1 rounded-xl bg-white/10 text-rose-300 text-xs disabled:opacity-40">Reverter</button>
-            </div>
-          </div>
-          <pre class="glass-card rounded-2xl p-3 font-mono text-xs text-slate-200 overflow-auto select-text">${has ? esc(state.diffText) : 'Sem alterações.'}</pre>
-        </div>
-      `;
+    function bindHistoryInput(el, draftKey, listKey, idxKey, backupKey) {
+      if (!el) return;
+      el.addEventListener('input', e => { state[draftKey] = e.target.value; state[idxKey] = -1; });
+      el.addEventListener('keydown', e => {
+        const arr = state[listKey];
+        if (e.key === 'ArrowUp') {
+          if (!arr.length) return;
+          e.preventDefault();
+          if (state[idxKey] === -1) { state[backupKey] = el.value; state[idxKey] = arr.length - 1; }
+          else if (state[idxKey] > 0) state[idxKey]--;
+          el.value = arr[state[idxKey]]; state[draftKey] = el.value;
+          el.setSelectionRange(el.value.length, el.value.length);
+        } else if (e.key === 'ArrowDown') {
+          if (state[idxKey] === -1) return;
+          e.preventDefault();
+          if (state[idxKey] < arr.length - 1) { state[idxKey]++; el.value = arr[state[idxKey]]; }
+          else { state[idxKey] = -1; el.value = state[backupKey]; }
+          state[draftKey] = el.value;
+          el.setSelectionRange(el.value.length, el.value.length);
+        }
+      });
     }
 
     function renderBody() {
       const body = document.getElementById('main-body');
+      const focusId = document.activeElement?.id;
+
       if (state.activeTab === 'mission') {
-        body.innerHTML = renderMissionControl();
+        body.innerHTML = renderMission();
         document.getElementById('sel-exec')?.addEventListener('change', e => { state.executorMode = e.target.value; });
         document.getElementById('btn-stop')?.addEventListener('click', () => { post({ type: 'stopAll' }); state.running = false; clearInterval(state.timer); renderAll(); });
-        document.querySelectorAll('.skill-chip').forEach(btn => btn.addEventListener('click', () => {
-          const name = btn.dataset.skill;
-          if (state.forcedSkills.includes(name)) state.forcedSkills = state.forcedSkills.filter(x => x !== name);
-          else state.forcedSkills.push(name);
+        document.getElementById('btn-recover-prompt')?.addEventListener('click', () => {
+          if (!state.promptHistory.length) return;
+          const last = state.promptHistory[state.promptHistory.length - 1];
+          state.draftTask = last; state.promptHistIdx = state.promptHistory.length - 1;
+          const inp = document.getElementById('inp-task');
+          if (inp) { inp.value = last; inp.focus(); inp.setSelectionRange(last.length, last.length); }
+        });
+        const inp = document.getElementById('inp-task');
+        bindHistoryInput(inp, 'draftTask', 'promptHistory', 'promptHistIdx', 'promptDraftBackup');
+        if (focusId === 'inp-task' && inp && !state.running) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+
+        document.querySelectorAll('.skill-chip').forEach(b => b.addEventListener('click', () => {
+          const n = b.dataset.skill;
+          state.forcedSkills = state.forcedSkills.includes(n) ? state.forcedSkills.filter(x => x !== n) : [...state.forcedSkills, n];
           renderBody();
         }));
-        document.querySelectorAll('.step-row').forEach(r => r.addEventListener('click', () => {
-          const s = state.steps.find(x => x.id === r.dataset.stepId);
-          if (s) openDetail(`Etapa ${s.index}: ${s.title}`, `${s.agentName} • ${s.duration}s`, s.fullOutput || s.summary);
-        }));
-        document.querySelectorAll('.del-row').forEach(r => r.addEventListener('click', () => {
-          const d = state.deliveries[Number(r.dataset.delIdx)];
-          if (d) openDetail(`${d.agentName} • ${d.role}`, `${d.duration}s • ~${fmtTok(d.tokens)} tok`, d.fullOutput || d.summary);
-        }));
+        document.querySelectorAll('.step-row').forEach(r => r.addEventListener('click', () => { const s = state.steps.find(x => x.id === r.dataset.stepId); if (s) openDetail(`Etapa ${s.index}: ${s.title}`, `${s.agentName} • ${s.duration}s`, s.fullOutput || s.summary); }));
+        document.querySelectorAll('.del-row').forEach(r => r.addEventListener('click', () => { const d = state.deliveries[Number(r.dataset.delIdx)]; if (d) openDetail(`${d.agentName} • ${d.role}`, `${d.duration}s • ~${fmtTok(d.tokens)} tok`, d.fullOutput || d.summary); }));
         document.getElementById('form-mission')?.addEventListener('submit', e => {
           e.preventDefault();
           const task = document.getElementById('inp-task').value.trim();
           if (!task || state.running) return;
-          post({
-            type: 'runPipeline',
-            task,
-            mode: state.executorMode === 'auto' ? 'auto' : 'manual',
-            manualAgentId: state.executorMode,
-            forcedSkills: state.forcedSkills,
-            agents: enabledAgents()
-          });
+          pushHist('promptHistory', task); state.promptHistIdx = -1; state.draftTask = '';
+          post({ type: 'runPipeline', task, mode: (state.executorMode === 'direct' || state.executorMode === 'auto') ? state.executorMode : 'manual', manualAgentId: state.executorMode, forcedSkills: state.forcedSkills, agents: enabledAgents() });
         });
       } else if (state.activeTab === 'terminal') {
-        body.innerHTML = renderTerminal();
+        const logs = state.termLogs.map(l => `<div class="${l.isErr ? 'text-amber-300' : 'text-slate-200'} whitespace-pre-wrap">${esc(l.text)}</div>`).join('') || '<div class="text-slate-500">Terminal real (↑ / ↓ histórico).</div>';
+        body.innerHTML = `<div class="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1 select-text">${logs}</div><form id="form-term" class="p-3 border-t border-white/10 glass-panel flex items-center gap-2"><span class="text-emerald-300 font-mono text-xs font-bold">$</span><input id="inp-term" type="text" value="${esc(state.draftTerm)}" class="flex-1 bg-transparent text-xs font-mono text-white focus:outline-none" placeholder="Comando real... (↑ / ↓ histórico)" /></form>`;
+        const inp = document.getElementById('inp-term');
+        bindHistoryInput(inp, 'draftTerm', 'termHistory', 'termHistIdx', 'termDraftBackup');
+        if (focusId === 'inp-term' && inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
         document.getElementById('form-term')?.addEventListener('submit', e => {
           e.preventDefault();
-          const inp = document.getElementById('inp-term');
-          const cmd = inp.value.trim();
-          if (!cmd) return;
-          inp.value = '';
+          const cmd = inp.value.trim(); if (!cmd) return;
+          pushHist('termHistory', cmd); state.termHistIdx = -1; state.draftTerm = ''; inp.value = '';
           if (cmd === 'clear') { state.termLogs = []; renderBody(); return; }
-          state.termLogs.push({ text: `$ ${cmd}` });
-          post({ type: 'runTerminalCmd', agentId: state.activeAgentId, cmd });
-          renderBody();
+          state.termLogs.push({ text: `$ ${cmd}` }); post({ type: 'runTerminalCmd', agentId: state.activeAgentId, cmd }); renderBody();
         });
       } else if (state.activeTab === 'files') {
-        body.innerHTML = renderFiles();
+        const names = Object.keys(state.files);
+        body.innerHTML = names.length ? `<div class="flex-1 flex min-h-0"><div class="w-60 border-r border-white/10 p-2.5 overflow-y-auto space-y-1 font-mono text-xs">${names.map(f => `<button data-f="${esc(f)}" class="f-btn w-full text-left px-2 py-1 rounded-lg truncate ${f===state.selectedFile ? 'bg-sky-400/15 text-sky-200' : 'text-slate-300 hover:bg-white/5'}">📄 ${esc(f)}</button>`).join('')}</div><div class="flex-1 flex flex-col min-h-0"><div class="px-3 py-2 border-b border-white/10 flex justify-between items-center text-xs font-mono"><span>${esc(state.selectedFile)}</span><button id="btn-open-ed" class="px-2.5 py-0.5 rounded-lg bg-sky-400/20 text-sky-200">Abrir no Editor</button></div><pre class="flex-1 overflow-auto p-3 font-mono text-xs text-slate-200 select-text">${esc(state.files[state.selectedFile] || '')}</pre></div></div>` : '<div class="p-6 text-xs font-mono text-slate-400">Sem arquivos.</div>';
         document.querySelectorAll('.f-btn').forEach(b => b.addEventListener('click', () => { state.selectedFile = b.dataset.f; renderBody(); }));
         document.getElementById('btn-open-ed')?.addEventListener('click', () => post({ type: 'openFileInEditor', relPath: state.selectedFile }));
       } else {
-        body.innerHTML = renderDiff();
+        const has = Boolean(state.diffText && state.diffText.trim());
+        body.innerHTML = `<div class="flex-1 flex flex-col min-h-0 p-4 space-y-3 overflow-y-auto"><div class="flex justify-between"><span class="text-xs font-mono text-slate-300">${has ? `${state.diffStats.files} arq • +${state.diffStats.add}/-${state.diffStats.del}` : 'Working tree limpo.'}</span><div class="flex gap-2"><button id="btn-git-add" ${!has ? 'disabled' : ''} class="px-3 py-1 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-40">git add -A</button><button id="btn-git-rev" ${!has ? 'disabled' : ''} class="px-3 py-1 rounded-xl bg-white/10 text-rose-300 text-xs disabled:opacity-40">Reverter</button></div></div><pre class="glass-card rounded-2xl p-3 font-mono text-xs text-slate-200 overflow-auto select-text">${has ? esc(state.diffText) : 'Sem alterações.'}</pre></div>`;
         document.getElementById('btn-git-add')?.addEventListener('click', () => post({ type: 'gitAccept' }));
         document.getElementById('btn-git-rev')?.addEventListener('click', () => post({ type: 'gitRevert' }));
       }
@@ -515,22 +376,17 @@
         if (typeof m.omniRouteOnline === 'boolean') state.omniOnline = m.omniRouteOnline;
         if (m.cliStatus) state.cliStatus = m.cliStatus;
         if (Array.isArray(m.skills)) state.skills = m.skills;
-        if (Array.isArray(m.savedAgents) && m.savedAgents.length) {
-          state.agents = m.savedAgents.map(a => ({
-            maxContext: a.id === 'gemini' ? 1000000 : 200000,
-            tokensUsed: 0, runs: 0, lastDuration: 0,
-            ...a
-          }));
-        }
+        if (Array.isArray(m.savedPromptHistory) && m.savedPromptHistory.length) state.promptHistory = m.savedPromptHistory;
+        if (Array.isArray(m.savedTermHistory) && m.savedTermHistory.length) state.termHistory = m.savedTermHistory;
+        if (Array.isArray(m.savedAgents) && m.savedAgents.length) state.agents = m.savedAgents.map(a => ({ maxContext: 200000, tokensUsed: 0, runs: 0, lastDuration: 0, ...a }));
         if (m.files) { state.files = m.files; const ks = Object.keys(m.files); if (ks.length && !state.files[state.selectedFile]) state.selectedFile = ks[0]; }
-        if (typeof m.diffText === 'string') { state.diffText = m.diffText; state.diffStats = m.diffStats || { add:0, del:0, files:0 }; }
+        if (typeof m.diffText === 'string') { state.diffText = m.diffText; state.diffStats = m.diffStats || { add: 0, del: 0, files: 0 }; }
         renderAll();
       }
       if (m.type === 'activeEditorChanged') { state.activeEditorFile = m.file || ''; renderTopAndSidebar(); }
       if (m.type === 'preflightResult') {
         state.omniOnline = m.omniOnline;
-        const box = document.getElementById('preflight-box');
-        box.classList.remove('hidden');
+        const box = document.getElementById('preflight-box'); box.classList.remove('hidden');
         box.innerHTML = m.results.map(r => `<div class="${r.ok ? 'text-emerald-300' : 'text-rose-300'}">${r.ok ? '✓' : '✕'} <strong>${esc(r.name)}</strong>: ${esc(r.detail)}</div>`).join('');
         renderTopAndSidebar();
       }
@@ -538,58 +394,28 @@
         state.running = true; state.stage = 0; state.elapsed = 0; state.steps = []; state.deliveries = []; state.activities = []; state.proof = null;
         state.activeSkillsRun = m.skills || []; state.objective = m.task;
         clearInterval(state.timer);
-        state.timer = setInterval(() => { state.elapsed++; renderBody(); }, 1000);
+        state.timer = setInterval(() => { state.elapsed++; const el = document.getElementById('live-elapsed'); if (el) el.textContent = `AO VIVO ${state.elapsed}s`; }, 1000);
         renderAll();
       }
       if (m.type === 'orchStage') { state.stage = m.stage; state.objective = m.objective; renderBody(); }
-      if (m.type === 'orchAgentTokens') {
-        const ag = findAgent(m.agentId);
-        if (ag) {
-          ag.tokensUsed = (ag.tokensUsed || 0) + (m.deltaTokens || 0);
-          renderTopAndSidebar();
-        }
-      }
+      if (m.type === 'orchAgentTokens') { const ag = findAgent(m.agentId); if (ag) { ag.tokensUsed = (ag.tokensUsed || 0) + (m.deltaTokens || 0); renderTopAndSidebar(); } }
       if (m.type === 'orchAgentFocus') {
         const ag = findAgent(m.agentId);
-        if (ag) {
-          ag.status = m.status;
-          state.activeAgentId = ag.id;
-          if (m.status === 'done' || m.status === 'alert') {
-            ag.runs = (ag.runs || 0) + 1;
-            if (m.duration) ag.lastDuration = m.duration;
-            persistAgents();
-          }
-        }
+        if (ag) { ag.status = m.status; state.activeAgentId = ag.id; if (m.status === 'done' || m.status === 'alert') { ag.runs = (ag.runs || 0) + 1; if (m.duration) ag.lastDuration = m.duration; persistAgents(); } }
         renderTopAndSidebar();
       }
-      if (m.type === 'orchActivity') {
-        state.activities.push({ time: nowTime(), agent: m.agent, color: m.color, text: m.text });
-        renderBody();
-        const f = document.getElementById('activity-feed'); if (f) f.scrollTop = f.scrollHeight;
-      }
-      if (m.type === 'orchPlanReady') {
-        state.steps = m.steps || [];
-        if (m.plannerDelivery) state.deliveries.push(m.plannerDelivery);
-        renderBody();
-      }
-      if (m.type === 'orchStepUpdate') {
-        const idx = state.steps.findIndex(x => x.id === m.step.id);
-        if (idx >= 0) state.steps[idx] = m.step;
-        if (m.delivery) state.deliveries.push(m.delivery);
-        renderBody();
-      }
+      if (m.type === 'orchActivity') { state.activities.push({ time: nowTime(), agent: m.agent, color: m.color, text: m.text }); renderBody(); const f = document.getElementById('activity-feed'); if (f) f.scrollTop = f.scrollHeight; }
+      if (m.type === 'orchPlanReady') { state.steps = m.steps || []; if (m.plannerDelivery) state.deliveries.push(m.plannerDelivery); renderBody(); }
+      if (m.type === 'orchStepUpdate') { const i = state.steps.findIndex(x => x.id === m.step.id); if (i >= 0) state.steps[i] = m.step; if (m.delivery) state.deliveries.push(m.delivery); renderBody(); }
       if (m.type === 'orchProofReady') { state.proof = m.proof; renderAll(); }
-      if (m.type === 'orchReviewReady') { if (m.delivery) state.deliveries.push(m.delivery); renderBody(); }
+      if (m.type === 'orchReviewReady' || m.type === 'orchFailedAttempt') { if (m.delivery) state.deliveries.push(m.delivery); renderBody(); }
       if (m.type === 'orchPipelineDone') {
         state.running = false; state.stage = 4; clearInterval(state.timer);
-        state.objective = `${m.ok ? '✓ Concluído e verificado' : '⚠ Concluído com ressalvas'} — ${m.verdictDetail}`;
-        persistAgents();
-        renderAll();
+        state.objective = `${m.ok ? '✓ Concluído e verificado' : '⚠ Falhou / com ressalvas'} — ${m.verdictDetail}`;
+        if (m.failedAll && m.lastTask && !state.draftTask) state.draftTask = m.lastTask;
+        persistAgents(); renderAll();
       }
-      if (m.type === 'termOutput') {
-        state.termLogs.push({ text: m.text, isErr: m.isErr });
-        if (state.activeTab === 'terminal') renderBody();
-      }
+      if (m.type === 'termOutput') { state.termLogs.push({ text: m.text, isErr: m.isErr }); if (state.activeTab === 'terminal') renderBody(); }
     });
 
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; renderAll(); }));
@@ -598,45 +424,24 @@
     document.getElementById('btn-omniroute').addEventListener('click', () => post({ type: 'startOmniRoute' }));
     document.getElementById('btn-immersion').addEventListener('click', () => { state.immersionActive = !state.immersionActive; post({ type: 'toggleImmersion', active: state.immersionActive }); });
     document.getElementById('btn-toggle-habitat').addEventListener('click', () => document.getElementById('habitat-bar').classList.toggle('hidden'));
-    document.getElementById('btn-close-detail').addEventListener('click', () => { document.getElementById('modal-detail').classList.add('hidden'); document.getElementById('modal-detail').classList.remove('flex'); });
-    document.getElementById('btn-reset-usage').addEventListener('click', () => {
-      state.agents.forEach(a => { a.tokensUsed = 0; a.runs = 0; a.lastDuration = 0; });
-      persistAgents();
-      renderTopAndSidebar();
-    });
+    document.getElementById('btn-close-detail').addEventListener('click', () => { const m = document.getElementById('modal-detail'); m.classList.add('hidden'); m.classList.remove('flex'); });
+    document.getElementById('btn-reset-usage').addEventListener('click', () => { state.agents.forEach(a => { a.tokensUsed = 0; a.runs = 0; a.lastDuration = 0; }); persistAgents(); renderTopAndSidebar(); });
 
     const mng = document.getElementById('modal-manage');
     document.getElementById('btn-manage').addEventListener('click', () => {
       document.getElementById('manage-list').innerHTML = state.agents.map((a, i) => `
         <div class="p-3 rounded-xl border border-white/10 bg-white/5 space-y-2">
-          <div class="flex items-center justify-between">
-            <strong class="text-xs text-white">${esc(a.name)}</strong>
-            <div class="flex items-center gap-2">
-              <select data-t="${i}" class="px-2 py-0.5 rounded bg-slate-950 border border-white/15 text-xs font-mono text-sky-300">
-                <option value="simples" ${a.tier==='simples'?'selected':''}>simples</option>
-                <option value="media" ${a.tier==='media'?'selected':''}>media</option>
-                <option value="complexa" ${a.tier==='complexa'?'selected':''}>complexa</option>
-              </select>
-              <input type="checkbox" data-e="${i}" ${a.enabled?'checked':''} />
-            </div>
-          </div>
+          <div class="flex items-center justify-between"><strong class="text-xs text-white">${esc(a.name)}</strong><div class="flex items-center gap-2"><select data-t="${i}" class="px-2 py-0.5 rounded bg-slate-950 border border-white/15 text-xs font-mono text-sky-300"><option value="simples" ${a.tier==='simples'?'selected':''}>simples</option><option value="media" ${a.tier==='media'?'selected':''}>media</option><option value="complexa" ${a.tier==='complexa'?'selected':''}>complexa</option></select><input type="checkbox" data-e="${i}" ${a.enabled?'checked':''} /></div></div>
           <input data-c="${i}" value="${esc(a.cmdTemplate)}" class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-white/10 text-xs font-mono text-sky-300" />
-        </div>
-      `).join('');
+        </div>`).join('');
       mng.classList.remove('hidden'); mng.classList.add('flex');
     });
     document.getElementById('btn-close-manage').addEventListener('click', () => { mng.classList.add('hidden'); mng.classList.remove('flex'); });
     document.getElementById('btn-save-manage').addEventListener('click', () => {
       document.querySelectorAll('[data-t]').forEach(el => { state.agents[Number(el.dataset.t)].tier = el.value; });
       document.querySelectorAll('[data-e]').forEach(el => { state.agents[Number(el.dataset.e)].enabled = el.checked; });
-      document.querySelectorAll('[data-c]').forEach(el => {
-        const i = Number(el.dataset.c);
-        state.agents[i].cmdTemplate = el.value;
-        state.agents[i].cliBin = el.value.trim().split(' ')[0];
-      });
-      persistAgents();
-      mng.classList.add('hidden'); mng.classList.remove('flex');
-      renderAll();
+      document.querySelectorAll('[data-c]').forEach(el => { const i = Number(el.dataset.c); state.agents[i].cmdTemplate = el.value; state.agents[i].cliBin = el.value.trim().split(' ')[0]; });
+      persistAgents(); mng.classList.add('hidden'); mng.classList.remove('flex'); renderAll();
     });
 
     window.addEventListener('DOMContentLoaded', () => { renderAll(); post({ type: 'init' }); });

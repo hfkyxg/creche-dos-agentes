@@ -22,6 +22,7 @@ Diretório fonte da extensão: `C:\Users\Frank\creche-dos-bots-ext\`
 ```text
 creche-dos-bots-ext/
 ├── AGENTS.md               # Este arquivo (contrato fixo do projeto)
+├── README.md               # Documentação principal do repositório
 ├── package.json            # Manifesto da extensão, comandos, sidebar e versão
 ├── extension.js            # Host da extensão: Webview, Sidebar, Imersão IDE, IPC e Preflight Real
 ├── core/
@@ -29,9 +30,12 @@ creche-dos-bots-ext/
 │   ├── orchestrator.js     # Motor de execução (Direto Verificado + Pipeline Multi-Etapas + Fallback)
 │   ├── skillLoader.js      # Leitura de frontmatter e injeção real de SKILL.md (global e .agents/skills)
 │   └── verifier.js         # Prova Real no disco/Git (git status, git diff, node --check, .bat/.cmd, testes)
-└── media/
-    ├── index.html          # Interface Mission Control + Habitat Pixel Art (arquivo único autocontido)
-    └── agentes-icon.svg    # Ícone da Activity Bar
+├── media/
+│   ├── index.html          # Interface Mission Control + Habitat Pixel Art (arquivo único autocontido)
+│   └── agentes-icon.svg    # Ícone da Activity Bar
+├── docs/                   # Guias ativos e documentação complementar
+├── scripts/                # Scripts auxiliares reutilizáveis (.ps1, .bat, .sh)
+└── _archive/               # Arquivos exportados já aplicados, versões antigas e duplicatas (ignorado no Git)
 ```
 
 ---
@@ -74,6 +78,16 @@ creche-dos-bots-ext/
 * **Proibido** executar `git commit` se `git config user.name` estiver vazio ou igual a valores genéricos (`Your Name`, `User`, `root`) **ou** se `git config user.email` estiver vazio ou igual a valores genéricos (`you@example.com`, `example@example.com`).
 * Antes de qualquer commit autorizado pelo usuário, o agente **deve** rodar `git config --show-origin user.name` e `git config --show-origin user.email` e confirmar que o e-mail pertence à conta GitHub **`hfkyxg`** (ou `ID+hfkyxg@users.noreply.github.com`).
 * Se detectar configuração genérica, o agente deve **abortar o commit** e avisar o usuário imediatamente para corrigir o `git config`.
+
+### 3.7. Higiene e Organização Automática de Arquivos na Raiz
+
+* **Raiz sempre limpa:** o diretório principal da aplicação (e a pasta de apoio `creche_bots`) deve conter na raiz **apenas** os arquivos oficiais ativos (`AGENTS.md`, `README.md`, `package.json`, `extension.js`, `LICENSE`, configs de build e as pastas estruturais `core/`, `media/`, `src/`, `test/`, `docs/`, `scripts/`).
+* **Classificação obrigatória após uso/consumo:** sempre que um arquivo solto for enviado pelo usuário ou utilizado em uma tarefa (ex.: arquivos exportados com slugs longos como `agents-md-*.md`, `readme-md-*.md`, `correção-*.md`, `reestruturação-*.md`, `motor-*.md`, `.html` avulsos, `.ps1` ou `.vsix` antigos), o agente deve organizá-lo imediatamente após concluir a aplicação:
+  1. **Guias e documentação útil permanente** (ex.: verificação de skills, guia de autoria Git, arquitetura) → mover para `docs/` com nome curto em `kebab-case`.
+  2. **Scripts reutilizáveis** (`.ps1`, `.bat`, `.sh`) → mover para `scripts/`.
+  3. **Arquivos exportados já aplicados nos arquivos oficiais, versões antigas (ex.: v5.x, v6.0, v6.1), duplicatas (`(1)`, `-2`) e `.vsix` obsoletos** → mover para `_archive/` (organizando por subpasta quando útil, ex.: `_archive/old-patches/`).
+* **Nunca excluir definitivamente sem permissão:** em vez de deletar arquivos enviados pelo usuário, **sempre mova para `_archive/`** para preservar histórico e evitar perda acidental.
+* **Proteção no Git:** garantir que `_archive/` e `*.vsix` estejam listados no `.gitignore` para que arquivos temporários ou arquivados nunca subam para o GitHub.
 
 ---
 
@@ -118,7 +132,8 @@ Resultado esperado: `OK` com `exit code 0`.
 1. Faça **edições cirúrgicas**; nunca reescreva `media/index.html` ou `extension.js` do zero sem necessidade explícita.
 2. Nunca deixe arquivos truncados ou com sintaxe quebrada — valide com `node --check` antes de responder.
 3. Não execute `git commit` nem `git push` sem solicitação explícita do usuário — e, quando autorizado, cumpra obrigatoriamente a **Regra 3.6 (Trava de Autoria Git)**.
-4. Ao finalizar qualquer entrega, informe objetivamente:
-   * Quais arquivos foram alterados.
+4. Após consumir qualquer arquivo enviado na raiz, aplique a **Regra 3.7 (Higiene e Organização)** movendo-o para `docs/`, `scripts/` ou `_archive/`.
+5. Ao finalizar qualquer entrega, informe objetivamente:
+   * Quais arquivos foram alterados ou organizados.
    * O resultado real dos checks (`node --check`, testes ou build).
    * O caminho do `.vsix` gerado e se foi instalado.
