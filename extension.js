@@ -104,9 +104,14 @@ function updateStatusBar(agentName = '', status = 'idle') {
   }
 }
 
+function getEnhancedEnv() {
+  const extra = fs.existsSync('E:\\npm-global') ? 'E:\\npm-global;' : '';
+  return { ...process.env, PATH: `${extra}${process.env.PATH || ''}`, FORCE_COLOR: '0' };
+}
+
 function runShell(cmd, cwd) {
   return new Promise((resolve) => {
-    exec(cmd, { cwd, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+    exec(cmd, { cwd, maxBuffer: 4 * 1024 * 1024, env: getEnhancedEnv() }, (err, stdout, stderr) => {
       resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '' });
     });
   });
@@ -319,7 +324,7 @@ function buildCommandFromTemplate(tpl, task, activeEditorFile, agentSkills = [])
 
 function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback, onTokensCallback) {
   killAgentProc(agentId);
-  const proc = spawn(commandStr, { cwd, shell: true, env: { ...process.env, FORCE_COLOR: '0' } });
+  const proc = spawn(commandStr, { cwd, shell: true, env: getEnhancedEnv() });
   runningProcs.set(agentId, proc);
 
   proc.stdout.on('data', (chunk) => {
