@@ -189,6 +189,23 @@ function parseRealTokenUsage(text) {
   return 0;
 }
 
+async function listAvailableModels(cwd) {
+  const defaults = [
+    'opencode/deepseek-v4.1-flash-free',
+    'opencode/nemotron-3.5-super-vl-free',
+    'opencode/nemotron-3.5-lightning-free',
+    'opencode/mimo-v2.6-flash-free',
+    'opencode/crux-alpha-free',
+    'omniroute/auto',
+    'openrouter/auto'
+  ];
+  const res = await runShell('opencode models', cwd);
+  if (!res.ok || !res.stdout) return defaults;
+  const parsed = res.stdout.split(/\r?\n/).map(s => s.trim()).filter(s => s && /(free|omniroute|openrouter\/auto|deepseek)/i.test(s));
+  const merged = Array.from(new Set([...defaults, ...parsed])).slice(0, 25);
+  return merged;
+}
+
 async function checkCliAvailability(cwd) {
   const tools = ['opencode', 'omniroute', 'gemini', 'claude', 'codex', 'git'];
   const status = {};
@@ -495,8 +512,8 @@ function activate(context) {
         const root = getWorkspaceRoot();
 
         if (msg.type === 'init') {
-          const [git, cliStatus, omniRouteOnline] = await Promise.all([
-            getGitInfo(root), checkCliAvailability(root), checkPortOpen(20128)
+          const [git, cliStatus, omniRouteOnline, availableModels] = await Promise.all([
+            getGitInfo(root), checkCliAvailability(root), checkPortOpen(20128), listAvailableModels(root)
           ]);
           const providerTelemetry = await getProviderTelemetry(omniRouteOnline);
           const files = listProjectFiles(root);
@@ -507,7 +524,7 @@ function activate(context) {
             type: 'initData',
             workspacePath: root, branch: git.branch, activeEditorFile: getActiveEditorRelPath(),
             immersionActive: immersionEnabled, diffText: git.diffText, diffStats: git.diffStats,
-            files, cliStatus, omniRouteOnline, providerTelemetry, tokenStats, installedSkills, savedAgents
+            files, cliStatus, omniRouteOnline, providerTelemetry, tokenStats, installedSkills, savedAgents, availableModels
           });
           if (savedAgents && sidebarView) sidebarView.webview.postMessage({ type: 'sidebarAgents', agents: savedAgents });
         }
@@ -562,6 +579,8 @@ function activate(context) {
             queue = buildRouteQueue(agents, classification.tier, cliStatus, omniOnline);
           }
 
+          const overrideModel = msg.overrideModel && msg.overrideModel !== 'auto' ? String(msg.overrideModel) : '';
+
           const runAttempt = (idx) => {
             const ag = queue[idx];
             if (!ag || !currentPanel) return;
@@ -569,13 +588,15 @@ function activate(context) {
             updateStatusBar(ag.name, 'working');
             if (immersionEnabled && ag.color) applyIdeAtmosphere(true, ag.color);
 
+            const reasonBase = isFallback ? 'agente anterior falhou, assumindo automaticamente' : classification.reason;
             currentPanel.webview.postMessage({
               type: 'routeChosen', agentId: ag.id, tier: classification.tier,
-              reason: isFallback ? 'agente anterior falhou, assumindo automaticamente' : classification.reason,
+              reason: overrideModel ? `${reasonBase} • modelo: ${overrideModel}` : reasonBase,
               task: msg.task, isFallback
             });
 
-            const cmd = buildCommandFromTemplate(ag.cmdTemplate, msg.task, msg.activeEditorFile, ag.skills);
+            const effectiveTpl = overrideModel ? `opencode run -m ${overrideModel} "{prompt}"` : ag.cmdTemplate;
+            const cmd = buildCommandFromTemplate(effectiveTpl, msg.task, msg.activeEditorFile, ag.skills);
             spawnStreamed(currentPanel, ag.id, cmd, root, 'orchestrator', async (code) => {
               const ok = code === 0;
               const willFallback = !ok && msg.mode === 'auto' && idx + 1 < queue.length;

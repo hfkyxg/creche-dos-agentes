@@ -142,7 +142,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-greenAccent shadow-[0_0_12px_#34d399]"></span>
         <span class="font-bold text-sm tracking-tight text-white">Creche dos <span class="text-cyanAccent font-semibold">Agentes</span></span>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v3.1 IMERSIVO</span>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v3.2 IMERSIVO</span>
       </div>
       <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-300/80 font-mono pl-2.5 border-l border-white/10 min-w-0">
         <span class="text-cyanAccent/80">📁</span>
@@ -533,6 +533,15 @@
       activeAgentId: 'deepseek',
       activeTab: 'orchestrator',
       selectedExecutorId: 'auto',
+      selectedModelOverride: 'auto',
+      availableModels: [
+        'opencode/deepseek-v4.1-flash-free',
+        'opencode/nemotron-3.5-super-vl-free',
+        'opencode/nemotron-3.5-lightning-free',
+        'opencode/mimo-v2.6-flash-free',
+        'omniroute/auto',
+        'openrouter/auto'
+      ],
       lastRouteDecision: null,
       draftTask: '',
       splitView: false,
@@ -638,6 +647,7 @@
         if (msg.providerTelemetry) state.providerTelemetry = msg.providerTelemetry;
         if (msg.tokenStats && typeof msg.tokenStats.totalExact === 'number') state.exactTokensTotal = msg.tokenStats.totalExact;
         if (Array.isArray(msg.installedSkills)) state.installedSkills = msg.installedSkills;
+        if (Array.isArray(msg.availableModels) && msg.availableModels.length) state.availableModels = msg.availableModels;
         if (Array.isArray(msg.savedAgents) && msg.savedAgents.length) {
           const byId = new Map(DEFAULT_AGENTS.map(d => [d.id, d]));
           const merged = msg.savedAgents.map(a => {
@@ -704,6 +714,7 @@
         if (typeof msg.omniRouteOnline === 'boolean') state.omniRouteOnline = msg.omniRouteOnline;
         if (msg.cliStatus) state.cliStatus = msg.cliStatus;
         if (Array.isArray(msg.installedSkills)) state.installedSkills = msg.installedSkills;
+        if (Array.isArray(msg.availableModels) && msg.availableModels.length) state.availableModels = msg.availableModels;
         renderAll();
       }
 
@@ -1150,9 +1161,15 @@
 
           <form id="form-orchestrator" class="p-3.5 border-t border-white/10 glass-panel shrink-0 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <select id="select-executor" class="px-3 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-emerald-300 focus:outline-none focus:border-sky-400">
-                ${executorOptions}
-              </select>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="select-executor" class="px-3 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-emerald-300 focus:outline-none focus:border-sky-400">
+                  ${executorOptions}
+                </select>
+                <select id="select-model" title="Escolher modelo específico" class="px-3 py-1 rounded-xl bg-slate-950/70 border border-white/15 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-400 max-w-[230px]">
+                  <option value="auto" ${state.selectedModelOverride === 'auto' ? 'selected' : ''}>Modelo: Padrão do Agente</option>
+                  ${state.availableModels.map(m => `<option value="${escapeHtml(m)}" ${state.selectedModelOverride === m ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
+                </select>
+              </div>
               <div id="route-preview-slot" class="truncate">${buildRoutePreviewHtml()}</div>
             </div>
             <div class="flex items-center gap-2 bg-slate-950/65 border border-white/15 focus-within:border-sky-400 rounded-2xl px-3.5 py-2.5 transition">
@@ -1336,6 +1353,11 @@
         renderAll();
       });
 
+      document.getElementById('select-model')?.addEventListener('change', (e) => {
+        state.selectedModelOverride = e.target.value;
+        renderAll();
+      });
+
       document.getElementById('input-orch-task')?.addEventListener('input', (e) => {
         state.draftTask = e.target.value;
         const slot = document.getElementById('route-preview-slot');
@@ -1436,6 +1458,7 @@
           type: 'runAutoRoutedTask',
           mode: state.selectedExecutorId === 'auto' ? 'auto' : 'manual',
           manualAgentId: state.selectedExecutorId,
+          overrideModel: state.selectedModelOverride,
           task,
           activeEditorFile: state.activeEditorFile,
           agents: getEnabledAgents().map(a => ({
