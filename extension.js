@@ -189,6 +189,39 @@ function parseRealTokenUsage(text) {
   return 0;
 }
 
+const PROVIDER_MODEL_POOLS = {
+  opencode: [
+    'opencode/deepseek-v4.1-flash-free',
+    'opencode/nemotron-3.5-lightning-free',
+    'opencode/nemotron-3.5-super-vl-free',
+    'opencode/mimo-v2.6-flash-free',
+    'opencode/crux-alpha-free',
+    'opencode/hy4-flash-free'
+  ],
+  omniroute: [
+    'omniroute/auto',
+    'opencode/deepseek-v4.1-flash-free',
+    'opencode/nemotron-3.5-super-vl-free'
+  ],
+  openrouter: [
+    'openrouter/auto',
+    'opencode/deepseek-v4.1-flash-free'
+  ]
+};
+
+function extractModelFromTemplate(tpl) {
+  const m = String(tpl || '').match(/-m\s+([^\s"]+)/);
+  return m ? m[1] : '';
+}
+
+function getIntraProviderFallbacks(tpl) {
+  const model = extractModelFromTemplate(tpl);
+  if (!model) return [];
+  const provider = model.split('/')[0].toLowerCase();
+  const pool = PROVIDER_MODEL_POOLS[provider] || PROVIDER_MODEL_POOLS.opencode;
+  return pool.filter(m => m !== model).slice(0, 2);
+}
+
 async function listAvailableModels(cwd) {
   const defaults = [
     'opencode/deepseek-v4.1-flash-free',
@@ -585,36 +618,58 @@ function activate(context) {
 
           const overrideModel = msg.overrideModel && msg.overrideModel !== 'auto' ? String(msg.overrideModel) : '';
 
-          const runAttempt = (idx) => {
+          const runAttempt = (idx, modelAttempt = 0) => {
             const ag = queue[idx];
             if (!ag || !currentPanel) return;
             const isFallback = idx > 0;
             updateStatusBar(ag.name, 'working');
             if (immersionEnabled && ag.color) applyIdeAtmosphere(true, ag.color);
 
-            const reasonBase = isFallback ? 'agente anterior falhou, assumindo automaticamente' : classification.reason;
-            currentPanel.webview.postMessage({
-              type: 'routeChosen', agentId: ag.id, tier: classification.tier,
-              reason: overrideModel ? `${reasonBase} • modelo: ${overrideModel}` : reasonBase,
-              task: msg.task, isFallback
-            });
+            const baseTpl = overrideModel ? `opencode run -m ${overrideModel} "{prompt}"` : ag.cmdTemplate;
+            const intraFallbacks = getIntraProviderFallbacks(baseTpl);
+            const activeModel = modelAttempt === 0
+              ? extractModelFromTemplate(baseTpl)
+              : intraFallbacks[modelAttempt - 1];
+            const effectiveTpl = modelAttempt === 0
+              ? baseTpl
+              : `opencode run -m ${activeModel} "{prompt}"`;
 
-            const effectiveTpl = overrideModel ? `opencode run -m ${overrideModel} "{prompt}"` : ag.cmdTemplate;
+            if (modelAttempt === 0) {
+              const reasonBase = isFallback ? 'agente anterior falhou, assumindo automaticamente' : classification.reason;
+              currentPanel.webview.postMessage({
+                type: 'routeChosen', agentId: ag.id, tier: classification.tier,
+                reason: activeModel ? `${reasonBase} • modelo: ${activeModel}` : reasonBase,
+                task: msg.task, isFallback
+              });
+            }
+
             const cmd = buildCommandFromTemplate(effectiveTpl, msg.task, msg.activeEditorFile, ag.skills);
             spawnStreamed(currentPanel, ag.id, cmd, root, 'orchestrator', async (code) => {
               const ok = code === 0;
+              const canRotateModel = !ok && modelAttempt < intraFallbacks.length;
+              if (canRotateModel) {
+                const nextModel = intraFallbacks[modelAttempt];
+                currentPanel?.webview.postMessage({
+                  type: 'modelRotated',
+                  agentId: ag.id,
+                  fromModel: activeModel || 'padrão',
+                  toModel: nextModel
+                });
+                runAttempt(idx, modelAttempt + 1);
+                return;
+              }
               const willFallback = !ok && msg.mode === 'auto' && idx + 1 < queue.length;
               if (!willFallback) updateStatusBar(ag.name, ok ? 'idle' : 'alert');
               currentPanel?.webview.postMessage({
                 type: 'processDone', agentId: ag.id, source: 'orchestrator',
                 ok, code, willFallback, taskSummary: msg.task
               });
-              if (willFallback) runAttempt(idx + 1);
+              if (willFallback) runAttempt(idx + 1, 0);
               else await sendWorkspaceSnapshot();
             }, recordExactTokens);
           };
 
-          runAttempt(0);
+          runAttempt(0, 0);
         }
 
         if (msg.type === 'gitAccept') {

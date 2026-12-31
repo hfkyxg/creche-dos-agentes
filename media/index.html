@@ -140,7 +140,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-greenAccent shadow-[0_0_12px_#34d399]"></span>
         <span class="font-bold text-sm tracking-tight text-white">Creche dos <span class="text-cyanAccent font-semibold">Agentes</span></span>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v3.3 IMERSIVO</span>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v4.0 MISSION CONTROL</span>
       </div>
       <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-300/80 font-mono pl-2.5 border-l border-white/10 min-w-0">
         <span class="text-cyanAccent/80">📁</span>
@@ -713,6 +713,19 @@
         if (msg.cliStatus) state.cliStatus = msg.cliStatus;
         if (Array.isArray(msg.installedSkills)) state.installedSkills = msg.installedSkills;
         if (Array.isArray(msg.availableModels) && msg.availableModels.length) state.availableModels = msg.availableModels;
+        renderAll();
+      }
+
+      if (msg.type === 'modelRotated') {
+        const ag = state.agents.find(a => a.id === msg.agentId);
+        if (ag) ag.bubble = `Trocando → ${msg.toModel.split('/').pop()}`;
+        state.orchLogs.push({
+          time: nowTimeStr(),
+          agent: 'Rotação',
+          color: '#38bdf8',
+          text: `🔄 Modelo ${msg.fromModel} falhou → alternando automaticamente para ${msg.toModel}`
+        });
+        SFX.play('step');
         renderAll();
       }
 
@@ -1380,6 +1393,14 @@
       });
 
       document.getElementById('btn-clear-orch')?.addEventListener('click', () => { state.orchLogs = []; renderWorkspace(); });
+
+      document.querySelectorAll('[data-focus-agent]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SFX.play('click');
+          state.activeAgentId = btn.dataset.focusAgent;
+          renderAll();
+        });
+      });
 
       document.getElementById('btn-stop-orch')?.addEventListener('click', () => {
         if (IS_REAL) postHost({ type: 'stopAll' });

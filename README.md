@@ -4,7 +4,7 @@
 
 **Habitat Multi-Agente Imersivo para Antigravity IDE & VS Code**
 
-[![Version](https://img.shields.io/badge/version-3.2.0-38bdf8?style=for-the-badge)](https://github.com/hfkyxg/creche-dos-agentes/releases)
+[![Version](https://img.shields.io/badge/version-4.0.0-38bdf8?style=for-the-badge)](https://github.com/hfkyxg/creche-dos-agentes/releases)
 [![License](https://img.shields.io/badge/license-MIT-34d399?style=for-the-badge)](./LICENSE)
 [![IDE](https://img.shields.io/badge/Antigravity%20%2F%20VS%20Code-1.85+-a78bfa?style=for-the-badge)](https://antigravity.google)
 [![OpenCode](https://img.shields.io/badge/OpenCode-CLI-4D6BFE?style=for-the-badge)](https://opencode.ai)
@@ -20,7 +20,7 @@
 
 A **Creche dos Agentes** transforma sua IDE em um centro de comando multi-agente:
 
-- **⚡ Auto-Router + Fallback Automático:** classifica cada tarefa (`simples`, `média`, `complexa`) e roteia para o agente ideal; se um falhar, o próximo assume automaticamente.
+- **⚡ Auto-Router + Rotação Intra-Provedor:** classifica cada tarefa (`simples`, `média`, `complexa`), rotaciona automaticamente entre modelos do mesmo provedor se um falhar e faz fallback entre agentes sem interromper o fluxo.
 - **🎛️ Seletor de Modelo ao Vivo:** escolha `Modelo: Padrão do Agente` ou force qualquer modelo disponível no `opencode models` (`deepseek-v4.1-flash-free`, `nemotron-3.5-super-vl-free`, `omniroute/auto`, `openrouter/auto`, etc.) direto no Orquestrador.
 - **📊 Telemetria Real de Tokens:**
   - Consulta modelos ativos no **OmniRoute** (`http://127.0.0.1:20128/v1/models`).
