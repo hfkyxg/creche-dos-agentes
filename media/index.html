@@ -3,32 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Creche dos Agentes • V3.0 Imersão Total</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' __CSP_SOURCE__ https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' __CSP_SOURCE__; font-src 'self' __CSP_SOURCE__ https://fonts.gstatic.com; img-src 'self' __CSP_SOURCE__ data:;" />
+  <title>Creche dos Agentes • V4.1 Mission Control</title>
+  <link rel="stylesheet" href="./tailwind.css" />
+  <script src="./vendor/Tone.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            skyBg: '#0b1120',
-            cyanAccent: '#38bdf8',
-            purpleAccent: '#a78bfa',
-            greenAccent: '#34d399',
-            amberAccent: '#fbbf24',
-          }
-        }
-      }
-    };
-  </script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -140,7 +121,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-greenAccent shadow-[0_0_12px_#34d399]"></span>
         <span class="font-bold text-sm tracking-tight text-white">Creche dos <span class="text-cyanAccent font-semibold">Agentes</span></span>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v4.0 MISSION CONTROL</span>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v4.1 PARALLEL MISSION</span>
       </div>
       <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-300/80 font-mono pl-2.5 border-l border-white/10 min-w-0">
         <span class="text-cyanAccent/80">📁</span>
@@ -428,9 +409,9 @@
       let score = 0;
       const reasons = [];
 
-      const complexRegex = /\b(arquitetura|refator|refactor|migra|seguran|security|vulnerab|performance|otimiz|debug|investiga|engenharia reversa|multi|sistema completo|orquestr|banco de dados|schema|autentica|deploy|ci\/cd|concorr|async|race condition)\b/i;
-      const mediumRegex = /\b(criar|implementa|componente|endpoint|rota|api|teste|unit|integra|integre|hook|modal|crud|formul[aá]rio|validar|feature|funcionalidade)\b/i;
-      const simpleRegex = /\b(corrigir typo|renome|explica|resum|comentario|css|cor|padding|margem|texto|titulo|pequeno|simples|rapido|r[aá]pido|format|lint)\b/i;
+      const complexRegex = /\b(arquitetura|refator\w*|refactor\w*|migra\w*|seguran\w*|security|vulnerab\w*|performance|otimiz\w*|debug\w*|investiga\w*|engenharia reversa|multi|sistema completo|orquestr\w*|banco de dados|schema|autentic\w*|deploy|ci\/cd|concorr\w*|async|race condition)/i;
+      const mediumRegex = /\b(criar|criad\w*|implementa\w*|componente\w*|endpoint\w*|rota\w*|api|teste\w*|unit\w*|integra\w*|integre|hook\w*|modal\w*|crud|formul[aá]rio\w*|validar|valid[aá]\w*|feature\w*|funcionalidade\w*)/i;
+      const simpleRegex = /\b(corrigir typo|renome\w*|explica\w*|resum\w*|comentario\w*|css|cor|cores?|padding|margem|texto|titulo\w*|pequeno|simples|rapido|r[aá]pido|format\w*|lint)\b/i;
 
       if (complexRegex.test(lower)) { score += 3; reasons.push('raciocínio profundo/arquitetura'); }
       if (mediumRegex.test(lower))  { score += 1.5; reasons.push('implementação de código'); }
@@ -601,7 +582,14 @@
       }
     }
 
-    function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
     function formatElapsed(sec) { return `${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, '0')}s`; }
     function formatTokens(n) { return !n ? '0' : (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n)); }
     function getLevel(xp) { return Math.floor((xp || 0) / 10) + 1; }
@@ -786,8 +774,11 @@
         }
 
         if (msg.source === 'orchestrator' && !msg.willFallback) {
-          stopOrchTimer();
-          state.isPipelineRunning = false;
+          const anyStillWorking = state.agents.some(a => a.status === 'working');
+          if (!anyStillWorking) {
+            stopOrchTimer();
+            state.isPipelineRunning = false;
+          }
           state.currentStage = msg.ok ? STAGES.length : 2;
           state.runHistory.unshift({
             time: nowTimeStr(),
@@ -802,7 +793,7 @@
             time: nowTimeStr(),
             agent: ag ? ag.name : 'Sistema',
             color: msg.ok ? '#34d399' : '#fbbf24',
-            text: msg.ok ? `Concluído em ${durSec}s. Git Diff sincronizado.` : `Encerrado com código ${msg.code}.`
+            text: msg.ok ? `Concluído em ${durSec}s.${msg.validationSummary ? ' ' + msg.validationSummary : ''}` : `Encerrado com código ${msg.code}.`
           });
           SFX.play(msg.ok ? 'done' : 'alert');
           showToast(msg.ok ? `${ag ? ag.name : 'Agente'} concluiu em ${durSec}s!` : `${ag ? ag.name : 'Agente'} retornou erro (${msg.code}).`, msg.ok ? 'success' : 'error');
@@ -1172,7 +1163,7 @@
           <div class="flex-1 flex flex-col min-h-0 p-3.5 space-y-3 overflow-hidden">
             <div class="glass-card rounded-2xl p-3 shrink-0 max-h-36 overflow-y-auto">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Histórico de Rotas & Execuções Reais</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Plano & Quem já entrou</span>
                 <span class="text-[10px] font-mono text-slate-400">${state.runHistory.length} execuções</span>
               </div>
               ${historyHtml}
@@ -1202,8 +1193,8 @@
             </div>
             <div class="flex items-center gap-2 bg-slate-950/65 border border-white/15 focus-within:border-sky-400 rounded-2xl px-3.5 py-2.5 transition">
               <span class="text-sky-300 font-mono text-xs font-bold">❯</span>
-              <input id="input-orch-task" type="text" value="${escapeHtml(state.draftTask)}" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Descreva a tarefa para os agentes (o arquivo aberto no editor entra no contexto)..." ${state.isPipelineRunning ? 'disabled' : ''} />
-              <button type="submit" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-purple-400 hover:opacity-90 text-slate-950 text-xs font-bold transition disabled:opacity-40" ${state.isPipelineRunning ? 'disabled' : ''}>
+              <input id="input-orch-task" type="text" value="${escapeHtml(state.draftTask)}" class="flex-1 bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none" placeholder="Descreva a tarefa (pode disparar várias em paralelo para agentes diferentes)..." />
+              <button type="submit" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-purple-400 hover:opacity-90 text-slate-950 text-xs font-bold transition">
                 Executar
               </button>
             </div>
@@ -1464,7 +1455,7 @@
         e.preventDefault();
         const input = document.getElementById('input-orch-task');
         const task = input.value.trim();
-        if (!task || state.isPipelineRunning) return;
+        if (!task) return;
 
         const decision = state.selectedExecutorId === 'auto'
           ? analyzeTaskLocally(task)

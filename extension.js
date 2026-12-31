@@ -7,10 +7,15 @@ const http = require('http');
 const https = require('https');
 const { spawn, exec } = require('child_process');
 
+const EXT_VERSION = (() => {
+  try { return require('./package.json').version || '4.1.0'; } catch { return '4.1.0'; }
+})();
+
 let currentPanel = undefined;
 let sidebarView = undefined;
 let statusBtn = undefined;
 let immersionEnabled = true;
+let lastAtmosphereKey = '';
 const runningProcs = new Map();
 
 function getWorkspaceRoot() {
@@ -31,6 +36,9 @@ function getActiveEditorRelPath() {
 // ==============================================================================
 async function applyIdeAtmosphere(enabled, accentColor = '#38bdf8') {
   immersionEnabled = enabled;
+  const key = `${enabled ? 'on' : 'off'}:${String(accentColor || '').toLowerCase()}`;
+  if (key === lastAtmosphereKey) return;
+
   const config = vscode.workspace.getConfiguration();
   const current = Object.assign({}, config.get('workbench.colorCustomizations') || {});
 
@@ -47,50 +55,49 @@ async function applyIdeAtmosphere(enabled, accentColor = '#38bdf8') {
 
   if (!enabled) {
     for (const k of managedKeys) delete current[k];
-    await config.update('workbench.colorCustomizations', current, vscode.ConfigurationTarget.Global);
-    return;
+  } else {
+    Object.assign(current, {
+      'titleBar.activeBackground': '#0b1120',
+      'titleBar.inactiveBackground': '#090e1a',
+      'titleBar.activeForeground': '#e2e8f0',
+      'titleBar.border': '#1e293b',
+
+      'activityBar.background': '#0b1120',
+      'activityBar.foreground': accentColor,
+      'activityBar.inactiveForeground': '#64748b',
+      'activityBar.activeBorder': accentColor,
+      'activityBar.border': '#1e293b',
+
+      'sideBar.background': '#0d1426',
+      'sideBar.foreground': '#cbd5e1',
+      'sideBar.border': '#1e293b',
+      'sideBarSectionHeader.background': '#111b33',
+      'sideBarSectionHeader.border': '#1e293b',
+
+      'auxiliaryBar.background': '#0d1426',
+      'auxiliaryBar.border': '#1e293b',
+      'auxiliaryBarTitle.foreground': '#e2e8f0',
+
+      'editor.background': '#0b1120',
+      'editorGroupHeader.tabsBackground': '#0d1426',
+      'editorGroupHeader.tabsBorder': '#1e293b',
+      'tab.activeBackground': '#131d36',
+      'tab.inactiveBackground': '#0d1426',
+      'tab.activeBorderTop': accentColor,
+      'tab.border': '#1e293b',
+
+      'panel.background': '#0b1120',
+      'panel.border': '#1e293b',
+
+      'statusBar.background': '#0f172a',
+      'statusBar.noFolderBackground': '#0f172a',
+      'statusBar.foreground': '#e2e8f0',
+      'statusBar.border': accentColor
+    });
   }
 
-  Object.assign(current, {
-    'titleBar.activeBackground': '#0b1120',
-    'titleBar.inactiveBackground': '#090e1a',
-    'titleBar.activeForeground': '#e2e8f0',
-    'titleBar.border': '#1e293b',
-
-    'activityBar.background': '#0b1120',
-    'activityBar.foreground': accentColor,
-    'activityBar.inactiveForeground': '#64748b',
-    'activityBar.activeBorder': accentColor,
-    'activityBar.border': '#1e293b',
-
-    'sideBar.background': '#0d1426',
-    'sideBar.foreground': '#cbd5e1',
-    'sideBar.border': '#1e293b',
-    'sideBarSectionHeader.background': '#111b33',
-    'sideBarSectionHeader.border': '#1e293b',
-
-    'auxiliaryBar.background': '#0d1426',
-    'auxiliaryBar.border': '#1e293b',
-    'auxiliaryBarTitle.foreground': '#e2e8f0',
-
-    'editor.background': '#0b1120',
-    'editorGroupHeader.tabsBackground': '#0d1426',
-    'editorGroupHeader.tabsBorder': '#1e293b',
-    'tab.activeBackground': '#131d36',
-    'tab.inactiveBackground': '#0d1426',
-    'tab.activeBorderTop': accentColor,
-    'tab.border': '#1e293b',
-
-    'panel.background': '#0b1120',
-    'panel.border': '#1e293b',
-
-    'statusBar.background': '#0f172a',
-    'statusBar.noFolderBackground': '#0f172a',
-    'statusBar.foreground': '#e2e8f0',
-    'statusBar.border': accentColor
-  });
-
   await config.update('workbench.colorCustomizations', current, vscode.ConfigurationTarget.Global);
+  lastAtmosphereKey = key;
 }
 
 function updateStatusBar(agentName = '', status = 'idle') {
@@ -109,9 +116,9 @@ function getEnhancedEnv() {
   return { ...process.env, PATH: `${extra}${process.env.PATH || ''}`, FORCE_COLOR: '0' };
 }
 
-function runShell(cmd, cwd) {
+function runShell(cmd, cwd, timeoutMs = 15000) {
   return new Promise((resolve) => {
-    exec(cmd, { cwd, maxBuffer: 4 * 1024 * 1024, env: getEnhancedEnv() }, (err, stdout, stderr) => {
+    exec(cmd, { cwd, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, env: getEnhancedEnv() }, (err, stdout, stderr) => {
       resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '' });
     });
   });
@@ -241,12 +248,11 @@ async function listAvailableModels(cwd) {
 
 async function checkCliAvailability(cwd) {
   const tools = ['opencode', 'omniroute', 'gemini', 'claude', 'codex', 'git'];
-  const status = {};
-  for (const t of tools) {
-    const res = await runShell(process.platform === 'win32' ? `where ${t}` : `which ${t}`, cwd);
-    status[t] = res.ok;
-  }
-  return status;
+  const entries = await Promise.all(tools.map(async (t) => {
+    const res = await runShell(process.platform === 'win32' ? `where ${t}` : `which ${t}`, cwd, 5000);
+    return [t, res.ok];
+  }));
+  return Object.fromEntries(entries);
 }
 
 function listInstalledSkills(rootDir) {
@@ -281,21 +287,34 @@ async function getGitInfo(cwd) {
 }
 
 function listProjectFiles(rootDir, maxFiles = 60) {
-  const ignore = new Set(['node_modules', '.git', '.venv', 'dist', 'build', '.next', '__pycache__']);
+  const ignore = new Set(['node_modules', '.git', '.venv', 'dist', 'build', '.next', '__pycache__', 'out', 'coverage']);
+  const binaryExts = new Set([
+    '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.pdf', '.zip', '.gz', '.7z', '.rar',
+    '.exe', '.dll', '.so', '.dylib', '.wasm', '.woff', '.woff2', '.ttf', '.eot', '.otf',
+    '.mp3', '.mp4', '.mov', '.avi', '.wav', '.ogg', '.vsix', '.class', '.jar', '.pyc', '.node', '.lnk'
+  ]);
+  const maxTotalBytes = 2 * 1024 * 1024;
   const results = {};
+  let totalBytes = 0;
+
   function walk(dir, depth = 0) {
-    if (depth > 3 || Object.keys(results).length >= maxFiles) return;
+    if (depth > 3 || Object.keys(results).length >= maxFiles || totalBytes >= maxTotalBytes) return;
     let entries = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (ignore.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
       const rel = path.relative(rootDir, full).replace(/\\/g, '/');
       if (entry.isDirectory()) walk(full, depth + 1);
-      else if (Object.keys(results).length < maxFiles) {
+      else if (!binaryExts.has(path.extname(entry.name).toLowerCase()) && Object.keys(results).length < maxFiles && totalBytes < maxTotalBytes) {
         try {
           const stat = fs.statSync(full);
-          if (stat.size <= 96 * 1024) results[rel] = fs.readFileSync(full, 'utf8');
+          if (!stat.isFile() || stat.size > 96 * 1024 || totalBytes + stat.size > maxTotalBytes) continue;
+          const content = fs.readFileSync(full, 'utf8');
+          if (content.includes('\u0000')) continue;
+          results[rel] = content;
+          totalBytes += stat.size;
         } catch {}
       }
     }
@@ -311,9 +330,9 @@ function classifyTask(task, fileCount) {
   let score = 0;
   const reasons = [];
 
-  const complexRegex = /\b(arquitetura|refator|refactor|migra|seguran|security|vulnerab|performance|otimiz|debug|investiga|engenharia reversa|multi|sistema completo|orquestr|banco de dados|schema|autentica|deploy|ci\/cd|concorr|async|race condition)\b/i;
-  const mediumRegex = /\b(criar|implementa|componente|endpoint|rota|api|teste|unit|integra|integre|hook|modal|crud|formul[aá]rio|validar|feature|funcionalidade)\b/i;
-  const simpleRegex = /\b(corrigir typo|renome|explica|resum|comentario|css|cor|padding|margem|texto|titulo|pequeno|simples|rapido|r[aá]pido|format|lint)\b/i;
+  const complexRegex = /\b(arquitetura|refator\w*|refactor\w*|migra\w*|seguran\w*|security|vulnerab\w*|performance|otimiz\w*|debug\w*|investiga\w*|engenharia reversa|multi|sistema completo|orquestr\w*|banco de dados|schema|autentic\w*|deploy|ci\/cd|concorr\w*|async|race condition)/i;
+  const mediumRegex = /\b(criar|criad\w*|implementa\w*|componente\w*|endpoint\w*|rota\w*|api|teste\w*|unit\w*|integra\w*|integre|hook\w*|modal\w*|crud|formul[aá]rio\w*|validar|valid[aá]\w*|feature\w*|funcionalidade\w*)/i;
+  const simpleRegex = /\b(corrigir typo|renome\w*|explica\w*|resum\w*|comentario\w*|css|cor|cores?|padding|margem|texto|titulo\w*|pequeno|simples|rapido|r[aá]pido|format\w*|lint)\b/i;
 
   if (complexRegex.test(lower)) { score += 3; reasons.push('raciocínio profundo/arquitetura'); }
   if (mediumRegex.test(lower))  { score += 1.5; reasons.push('implementação de código'); }
@@ -332,7 +351,7 @@ function classifyTask(task, fileCount) {
   };
 }
 
-function buildRouteQueue(agents, tier, cliStatus, omniOnline) {
+function buildRouteQueue(agents, tier, cliStatus, omniOnline, busyIds = new Set()) {
   const order = tier === 'complexa' ? ['complexa', 'media', 'simples']
     : tier === 'media' ? ['media', 'simples', 'complexa'] : ['simples', 'media', 'complexa'];
 
@@ -341,8 +360,9 @@ function buildRouteQueue(agents, tier, cliStatus, omniOnline) {
     const binOk = cliStatus[bin] !== false;
     const needsOmni = /omniroute/i.test(a.cmdTemplate);
     const omniPenalty = needsOmni && !omniOnline ? 50 : 0;
+    const busyPenalty = busyIds.has(a.id) ? 200 : 0;
     const tierRank = order.indexOf(a.tier || 'media');
-    return { agent: a, priority: (binOk ? 0 : 100) + omniPenalty + (tierRank === -1 ? 5 : tierRank) };
+    return { agent: a, priority: (binOk ? 0 : 100) + omniPenalty + busyPenalty + (tierRank === -1 ? 5 : tierRank) };
   });
 
   scored.sort((x, y) => x.priority - y.priority);
@@ -363,13 +383,31 @@ function killAllProcs() {
   for (const id of Array.from(runningProcs.keys())) killAgentProc(id);
 }
 
+function sanitizeForShell(text) {
+  let s = String(text || '')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/"/g, "'")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ' ');
+  if (process.platform === 'win32') {
+    s = s.replace(/[%!^&|<>]/g, ' ');
+  } else {
+    s = s.replace(/([\\`$])/g, '\\$1');
+  }
+  return s;
+}
+
 function buildCommandFromTemplate(tpl, task, activeEditorFile, agentSkills = []) {
   const parts = [];
   if (Array.isArray(agentSkills) && agentSkills.length) parts.push(`[Skills ativas: ${agentSkills.join(', ')}]`);
   if (activeEditorFile) parts.push(`[Arquivo ativo no editor: ${activeEditorFile}]`);
   const withContext = parts.length ? `${parts.join(' ')} ${task}` : task;
-  const safeTask = String(withContext || '').replace(/"/g, "'").replace(/\r?\n/g, ' ');
-  return tpl.includes('{prompt}') ? tpl.replace(/\{prompt\}/g, safeTask) : `${tpl} "${safeTask}"`;
+  const safeTask = sanitizeForShell(withContext);
+  const template = String(tpl || '');
+  return template.includes('{prompt}') ? template.replace(/\{prompt\}/g, safeTask) : `${template} "${safeTask}"`;
+}
+
+function isDangerousCommand(cmd) {
+  return /\b(rm\s+-rf|git\s+push\s+.*--force|git\s+reset\s+--hard|del\s+\/[sfq]|remove-item\s+.*-recurse|drop\s+table|shutdown|format\s+[a-z]:)\b/i.test(String(cmd || ''));
 }
 
 function stripAnsi(str) {
@@ -378,42 +416,54 @@ function stripAnsi(str) {
 
 function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback, onTokensCallback) {
   killAgentProc(agentId);
-  const proc = spawn(commandStr, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'], env: getEnhancedEnv() });
+  let settled = false;
+  const finish = (code) => {
+    if (settled) return;
+    settled = true;
+    if (onCloseCallback) onCloseCallback(code);
+  };
+  const post = (msg) => {
+    try { panel.webview.postMessage(msg); } catch {}
+  };
+
+  let proc;
+  try {
+    proc = spawn(commandStr, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'], env: getEnhancedEnv() });
+  } catch (err) {
+    post({ type: 'processOutput', agentId, source, text: `Erro ao iniciar comando: ${err.message}`, isErr: true });
+    finish(-1);
+    return;
+  }
   runningProcs.set(agentId, proc);
 
-  proc.stdout.on('data', (chunk) => {
-    const raw = chunk.toString('utf8');
-    panel.webview.postMessage({ type: 'processOutput', agentId, source, text: stripAnsi(raw), isErr: false });
+  const onData = (raw, isErr) => {
+    post({ type: 'processOutput', agentId, source, text: stripAnsi(raw), isErr });
     const exactTokens = parseRealTokenUsage(raw);
     if (exactTokens > 0) {
-      panel.webview.postMessage({ type: 'tokenTelemetry', agentId, exactTokens, source });
+      post({ type: 'tokenTelemetry', agentId, exactTokens, source });
       if (onTokensCallback) onTokensCallback(agentId, exactTokens);
     }
-  });
-  proc.stderr.on('data', (chunk) => {
-    const raw = chunk.toString('utf8');
-    panel.webview.postMessage({ type: 'processOutput', agentId, source, text: stripAnsi(raw), isErr: true });
-    const exactTokens = parseRealTokenUsage(raw);
-    if (exactTokens > 0) {
-      panel.webview.postMessage({ type: 'tokenTelemetry', agentId, exactTokens, source });
-      if (onTokensCallback) onTokensCallback(agentId, exactTokens);
-    }
-  });
+  };
+
+  proc.stdout.on('data', (chunk) => onData(chunk.toString('utf8'), false));
+  proc.stderr.on('data', (chunk) => onData(chunk.toString('utf8'), true));
   proc.on('error', (err) => {
-    runningProcs.delete(agentId);
-    panel.webview.postMessage({ type: 'processOutput', agentId, source, text: `Erro ao iniciar comando: ${err.message}`, isErr: true });
-    if (onCloseCallback) onCloseCallback(-1);
+    if (runningProcs.get(agentId) === proc) runningProcs.delete(agentId);
+    post({ type: 'processOutput', agentId, source, text: `Erro ao iniciar comando: ${err.message}`, isErr: true });
+    finish(-1);
   });
   proc.on('close', (code) => {
-    runningProcs.delete(agentId);
-    if (onCloseCallback) onCloseCallback(code ?? -1);
+    if (runningProcs.get(agentId) === proc) runningProcs.delete(agentId);
+    finish(code ?? -1);
   });
 }
 
 // Mini-Habitat na Sidebar Esquerda (Activity Bar)
 function getSidebarHtml() {
   return `<!DOCTYPE html>
-  <html lang="pt-BR"><head><meta charset="UTF-8"><style>
+  <html lang="pt-BR"><head><meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+  <style>
     body{margin:0;padding:12px;background:#0d1426;color:#e2e8f0;font-family:system-ui,sans-serif;font-size:12px;}
     .card{background:rgba(255,255,255,0.05);border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;transition:.2s;}
     .card:hover{background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.4);}
@@ -423,21 +473,38 @@ function getSidebarHtml() {
     .muted{color:#94a3b8;font-size:11px;}
     .title{font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
   </style></head><body>
-    <div class="title"><span>🌿 Habitat dos Agentes</span><span class="muted">v3.0</span></div>
-    <button class="btn btn-primary" onclick="send('openMain')">Abrir Habitat Completo</button>
-    <button class="btn btn-ghost" onclick="send('toggleImmersion')">✨ Alternar Imersão IDE</button>
+    <div class="title"><span>🌿 Habitat dos Agentes</span><span class="muted">v${EXT_VERSION}</span></div>
+    <button id="btn-open-main" class="btn btn-primary">Abrir Habitat Completo</button>
+    <button id="btn-toggle-immersion" class="btn btn-ghost">✨ Alternar Imersão IDE</button>
     <div id="list" class="muted" style="margin-top:8px;">Sincronizado com o Auto-Router.</div>
     <script>
       const api = acquireVsCodeApi();
-      function send(type, extra){ api.postMessage(Object.assign({type}, extra||{})); }
-      window.addEventListener('message', e => {
-        const m = e.data;
+      function send(type, extra){ api.postMessage(Object.assign({type: type}, extra || {})); }
+      function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+      document.getElementById('btn-open-main').addEventListener('click', function(){ send('openMain'); });
+      document.getElementById('btn-toggle-immersion').addEventListener('click', function(){ send('toggleImmersion'); });
+      window.addEventListener('message', function(e){
+        var m = e.data || {};
         if (m.type === 'sidebarAgents' && Array.isArray(m.agents)) {
-          document.getElementById('list').innerHTML = m.agents.filter(a=>a.enabled).map(a =>
-            '<div class="card" onclick="send(\\'focusAgent\\',{agentId:\\''+a.id+'\\'})">' +
-            '<div style="display:flex;justify-content:space-between;"><strong>'+a.name+'</strong><span style="color:'+a.color+'">'+(a.tier||'media')+'</span></div>' +
-            '<div class="muted">'+a.role+'</div></div>'
-          ).join('');
+          var list = document.getElementById('list');
+          list.innerHTML = '';
+          var enabled = m.agents.filter(function(a){ return a && a.enabled; });
+          if (!enabled.length) { list.textContent = 'Nenhum agente ativo.'; return; }
+          enabled.forEach(function(a){
+            var card = el('div', 'card');
+            var head = el('div');
+            head.style.display = 'flex';
+            head.style.justifyContent = 'space-between';
+            head.style.gap = '6px';
+            head.appendChild(el('strong', null, String(a.name || a.id || '')));
+            var tier = el('span', null, String(a.tier || 'media'));
+            tier.style.color = /^#[0-9a-fA-F]{3,8}$/.test(String(a.color || '')) ? a.color : '#38bdf8';
+            head.appendChild(tier);
+            card.appendChild(head);
+            card.appendChild(el('div', 'muted', String(a.role || '')));
+            card.addEventListener('click', function(){ send('focusAgent', { agentId: a.id }); });
+            list.appendChild(card);
+          });
         }
       });
       send('ready');
@@ -448,14 +515,16 @@ function getSidebarHtml() {
 function activate(context) {
   statusBtn = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   statusBtn.text = '$(sparkle) 🌿 Creche dos Agentes';
-  statusBtn.tooltip = 'Abrir Creche dos Agentes v3.0 (Ctrl+Shift+Alt+C)';
+  statusBtn.tooltip = `Abrir Creche dos Agentes v${EXT_VERSION} (Ctrl+Shift+Alt+C)`;
   statusBtn.command = 'crecheDosBots.open';
   statusBtn.show();
   context.subscriptions.push(statusBtn);
 
   // Aplica a imersão automaticamente ao abrir a IDE se estava ligada
   immersionEnabled = context.globalState.get('crecheDosAgentes.immersion', true);
-  if (immersionEnabled) applyIdeAtmosphere(true, '#38bdf8');
+  if (immersionEnabled) {
+    applyIdeAtmosphere(true, '#38bdf8').catch(() => {});
+  }
 
   // Registra o Mini-Habitat na barra lateral esquerda
   const sidebarProvider = {
@@ -507,17 +576,27 @@ function activate(context) {
     vscode.commands.registerCommand('crecheDosBots.open', () => {
       if (currentPanel) { currentPanel.reveal(vscode.ViewColumn.One); return; }
 
+      const mediaRoot = vscode.Uri.joinPath(context.extensionUri, 'media');
       currentPanel = vscode.window.createWebviewPanel(
         'crecheDosAgentes',
         '🌿 Creche dos Agentes',
         vscode.ViewColumn.One,
-        { enableScripts: true, retainContextWhenHidden: true }
+        { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [mediaRoot] }
       );
 
       const htmlPath = path.join(context.extensionPath, 'media', 'index.html');
-      currentPanel.webview.html = fs.existsSync(htmlPath)
-        ? fs.readFileSync(htmlPath, 'utf8')
-        : '<html><body style="background:#0b1120;color:#fff;padding:24px;font-family:sans-serif;"><h2>Copie o index.html V3.0 para media/index.html</h2></body></html>';
+      if (fs.existsSync(htmlPath)) {
+        let html = fs.readFileSync(htmlPath, 'utf8');
+        const cssUri = currentPanel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'tailwind.css'));
+        const toneUri = currentPanel.webview.asWebviewUri(vscode.Uri.joinPath(mediaRoot, 'vendor', 'Tone.min.js'));
+        html = html
+          .replace(/__CSP_SOURCE__/g, currentPanel.webview.cspSource)
+          .replace(/\.\/tailwind\.css/g, cssUri.toString())
+          .replace(/\.\/vendor\/Tone\.min\.js/g, toneUri.toString());
+        currentPanel.webview.html = html;
+      } else {
+        currentPanel.webview.html = '<html><body style="background:#0b1120;color:#fff;padding:24px;font-family:sans-serif;"><h2>media/index.html ausente no pacote da extensão.</h2></body></html>';
+      }
 
       const recordExactTokens = async (agentId, exactTokens) => {
         const stats = Object.assign({}, context.globalState.get('crecheDosAgentes.tokenStats.v31', { totalExact: 0, byAgent: {} }));
@@ -573,12 +652,17 @@ function activate(context) {
 
         if (msg.type === 'syncAgentAccent') {
           updateStatusBar(msg.name, msg.status);
-          if (immersionEnabled && msg.color) applyIdeAtmosphere(true, msg.status === 'alert' ? '#fbbf24' : msg.color);
+          if (immersionEnabled && msg.color) {
+            const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(msg.color)) ? msg.color : '#38bdf8';
+            applyIdeAtmosphere(true, msg.status === 'alert' ? '#fbbf24' : safeColor).catch(() => {});
+          }
         }
 
         if (msg.type === 'openFileInEditor' && msg.relPath) {
-          const full = path.join(root, msg.relPath);
-          if (fs.existsSync(full)) {
+          const rootAbs = path.resolve(root);
+          const full = path.resolve(rootAbs, String(msg.relPath));
+          const rel = path.relative(rootAbs, full);
+          if (rel && !rel.startsWith('..') && !path.isAbsolute(rel) && fs.existsSync(full) && fs.statSync(full).isFile()) {
             const doc = await vscode.workspace.openTextDocument(full);
             await vscode.window.showTextDocument(doc, vscode.ViewColumn.Beside);
           }
@@ -594,8 +678,14 @@ function activate(context) {
         if (msg.type === 'stopAll') { killAllProcs(); updateStatusBar('', 'idle'); }
 
         if (msg.type === 'runTerminalCmd') {
-          spawnStreamed(currentPanel, msg.agentId, msg.cmd, root, 'terminal', async (code) => {
-            currentPanel?.webview.postMessage({ type: 'processDone', agentId: msg.agentId, source: 'terminal', ok: code === 0, code, taskSummary: msg.cmd });
+          if (typeof msg.cmd !== 'string' || !msg.cmd.trim()) return;
+          if (isDangerousCommand(msg.cmd) && msg.approved !== true) {
+            currentPanel?.webview.postMessage({ type: 'processOutput', agentId: msg.agentId, source: 'terminal', text: 'Comando sensível bloqueado pelo host: aprovação explícita obrigatória.', isErr: true });
+            return;
+          }
+          const cmdToRun = msg.cmd;
+          spawnStreamed(currentPanel, msg.agentId, cmdToRun, root, 'terminal', async (code) => {
+            currentPanel?.webview.postMessage({ type: 'processDone', agentId: msg.agentId, source: 'terminal', ok: code === 0, code, taskSummary: cmdToRun });
             await sendWorkspaceSnapshot();
           });
         }
@@ -609,21 +699,26 @@ function activate(context) {
           const classification = classifyTask(msg.task, fileCount);
 
           let queue = [];
+          const busyIds = new Set(Array.from(runningProcs.keys()));
           if (msg.mode === 'manual') {
             const chosen = agents.find(a => a.id === msg.manualAgentId) || agents[0];
             queue = [chosen];
           } else {
-            queue = buildRouteQueue(agents, classification.tier, cliStatus, omniOnline);
+            queue = buildRouteQueue(agents, classification.tier, cliStatus, omniOnline, busyIds);
           }
 
-          const overrideModel = msg.overrideModel && msg.overrideModel !== 'auto' ? String(msg.overrideModel) : '';
+          const rawOverride = msg.overrideModel && msg.overrideModel !== 'auto' ? String(msg.overrideModel) : '';
+          const overrideModel = /^[A-Za-z0-9._\-\/]+$/.test(rawOverride) ? rawOverride : '';
 
           const runAttempt = (idx, modelAttempt = 0) => {
             const ag = queue[idx];
             if (!ag || !currentPanel) return;
             const isFallback = idx > 0;
             updateStatusBar(ag.name, 'working');
-            if (immersionEnabled && ag.color) applyIdeAtmosphere(true, ag.color);
+            if (immersionEnabled && ag.color) {
+              const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(ag.color)) ? ag.color : '#38bdf8';
+              applyIdeAtmosphere(true, safeColor).catch(() => {});
+            }
 
             const baseTpl = overrideModel ? `opencode run -m ${overrideModel} "{prompt}"` : ag.cmdTemplate;
             const intraFallbacks = getIntraProviderFallbacks(baseTpl);
@@ -660,9 +755,15 @@ function activate(context) {
               }
               const willFallback = !ok && msg.mode === 'auto' && idx + 1 < queue.length;
               if (!willFallback) updateStatusBar(ag.name, ok ? 'idle' : 'alert');
+              let validationSummary = '';
+              if (ok) {
+                const stRes = await runShell('git status --short', root);
+                const changed = stRes.ok ? stRes.stdout.split(/\r?\n/).filter(Boolean).length : 0;
+                validationSummary = changed > 0 ? `Validado • ${changed} arquivo(s) alterado(s) no workspace` : 'Validado • workspace limpo';
+              }
               currentPanel?.webview.postMessage({
                 type: 'processDone', agentId: ag.id, source: 'orchestrator',
-                ok, code, willFallback, taskSummary: msg.task
+                ok, code, willFallback, taskSummary: msg.task, validationSummary
               });
               if (willFallback) runAttempt(idx + 1, 0);
               else await sendWorkspaceSnapshot();
@@ -691,4 +792,19 @@ function activate(context) {
 
 function deactivate() { killAllProcs(); }
 
-module.exports = { activate, deactivate };
+module.exports = {
+  activate,
+  deactivate,
+  _internals: {
+    classifyTask,
+    buildRouteQueue,
+    buildCommandFromTemplate,
+    sanitizeForShell,
+    parseRealTokenUsage,
+    extractModelFromTemplate,
+    getIntraProviderFallbacks,
+    isDangerousCommand,
+    stripAnsi,
+    listProjectFiles
+  }
+};
