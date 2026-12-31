@@ -639,7 +639,14 @@
         if (msg.tokenStats && typeof msg.tokenStats.totalExact === 'number') state.exactTokensTotal = msg.tokenStats.totalExact;
         if (Array.isArray(msg.installedSkills)) state.installedSkills = msg.installedSkills;
         if (Array.isArray(msg.savedAgents) && msg.savedAgents.length) {
-          state.agents = msg.savedAgents.map(a => ({ ...a, tier: a.tier || 'media', status: 'idle', logs: [], bubble: '', pendingCmd: '' }));
+          const byId = new Map(DEFAULT_AGENTS.map(d => [d.id, d]));
+          const merged = msg.savedAgents.map(a => {
+            const def = byId.get(a.id) || {};
+            return { ...def, ...a, tier: a.tier || def.tier || 'media', skills: Array.isArray(a.skills) ? a.skills : (def.skills || []), exactTokens: a.exactTokens || 0, status: 'idle', logs: [], bubble: '', pendingCmd: '' };
+          });
+          const existingIds = new Set(merged.map(a => a.id));
+          DEFAULT_AGENTS.forEach(d => { if (!existingIds.has(d.id)) merged.push(JSON.parse(JSON.stringify(d))); });
+          state.agents = merged;
         }
         if (msg.files) {
           state.files = msg.files;
@@ -664,10 +671,14 @@
         renderHeader();
       }
 
+      if (msg.type === 'focusAgent') {
+        if (msg.agentId) { state.activeAgentId = msg.agentId; renderAll(); }
+      }
+
       if (msg.type === 'tokenTelemetry') {
         const ag = state.agents.find(a => a.id === msg.agentId);
         if (ag && msg.exactTokens > 0) {
-          ag.tokensUsed = (ag.tokensUsed || 0) + msg.exactTokens;
+          ag.exactTokens = (ag.exactTokens || 0) + msg.exactTokens;
           state.exactTokensTotal = (state.exactTokensTotal || 0) + msg.exactTokens;
           renderHeader();
         }

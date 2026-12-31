@@ -485,7 +485,6 @@ function activate(context) {
       };
 
       const saveSub = vscode.workspace.onDidSaveTextDocument(() => sendWorkspaceSnapshot());
-      context.subscriptions.push(saveSub);
 
       currentPanel.webview.onDidReceiveMessage(async (msg) => {
         const root = getWorkspaceRoot();
@@ -600,7 +599,7 @@ function activate(context) {
         }
       }, undefined, context.subscriptions);
 
-      currentPanel.onDidDispose(() => { killAllProcs(); updateStatusBar('', 'idle'); currentPanel = undefined; }, null, context.subscriptions);
+      currentPanel.onDidDispose(() => { saveSub.dispose(); killAllProcs(); updateStatusBar('', 'idle'); currentPanel = undefined; }, null, context.subscriptions);
     })
   );
 }
