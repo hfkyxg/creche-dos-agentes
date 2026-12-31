@@ -1,6 +1,8 @@
 const vscode = require('vscode'); const path = require('path'); const fs = require('fs'); const net = require('net'); const { spawn, exec } = require('child_process');
 
-const { loadSkills, discoverProjectSkills, installSkillToProject } = require('./core/skillLoader'); const { getGitSnapshot } = require('./core/verifier'); const { Orchestrator } = require('./core/orchestrator'); const { getEnrichedEnv, runAgentViaStdin } = require('./core/cliRunner');
+const { loadSkills, selectSkillsForTask, buildSkillInjection, discoverProjectSkills, installSkillToProject } = require('./core/skillLoader');
+const { ROLE_PROMPTS, loadMission, saveMission, createIsolatedWorktree, getWorktreeSummary, applyWorktreeChanges, cleanupWorktree } = require('./core/missionBridge');
+const { getGitSnapshot } = require('./core/verifier'); const { Orchestrator } = require('./core/orchestrator'); const { getEnrichedEnv, runAgentViaStdin } = require('./core/cliRunner');
 
 let currentPanel, sidebarView, statusBtn, activeOrchestrator = null; let immersionEnabled = true; let lastHealthMap = {}; const runningProcs = new Map();
 
@@ -110,7 +112,7 @@ currentPanel.webview.onDidReceiveMessage(async (msg) => {
   }
 }, undefined, context.subscriptions);
 
-currentPanel.onDidDispose(() => { if (activeOrchestrator) activeOrchestrator.abort(); statusBtn.text = '$(sparkle) 🌿 Creche V6.2'; currentPanel = undefined; });
+currentPanel.onDidDispose(() => { saveSub.dispose(); missionWatcher.dispose(); if (activeOrchestrator) activeOrchestrator.abort(); statusBtn.text = '$(sparkle) 🌿 Creche V6.2'; currentPanel = undefined; });
   }));
 }
 function deactivate() { if (activeOrchestrator) activeOrchestrator.abort(); }
