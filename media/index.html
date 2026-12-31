@@ -74,10 +74,8 @@
       position: absolute;
       left: 0; right: 0; bottom: 0;
       height: 36px;
-      background:
-        repeating-linear-gradient(90deg, rgba(52, 211, 153, 0.18) 0 12px, rgba(56, 189, 248, 0.12) 12px 24px),
-        linear-gradient(180deg, rgba(52, 211, 153, 0.20) 0%, rgba(15, 23, 42, 0.88) 100%);
-      border-top: 2px solid rgba(52, 211, 153, 0.35);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, rgba(11, 17, 32, 0.92) 100%);
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
       pointer-events: none;
     }
 
@@ -142,7 +140,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-greenAccent shadow-[0_0_12px_#34d399]"></span>
         <span class="font-bold text-sm tracking-tight text-white">Creche dos <span class="text-cyanAccent font-semibold">Agentes</span></span>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v3.2 IMERSIVO</span>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/35 font-semibold">v3.3 IMERSIVO</span>
       </div>
       <div class="hidden sm:flex items-center gap-1.5 text-xs text-slate-300/80 font-mono pl-2.5 border-l border-white/10 min-w-0">
         <span class="text-cyanAccent/80">📁</span>
@@ -476,42 +474,42 @@
       {
         id: 'deepseek', enabled: true, tier: 'simples', name: 'DeepSeek', role: 'Rápido • Tarefas Leves',
         model: 'V4.1 Flash Free • fast', cmdTemplate: 'opencode run -m opencode/deepseek-v4.1-flash-free "{prompt}"',
-        cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', skills: ['ponytail'],
+        cliBin: 'opencode', mascot: 'deepseek', color: '#4D6BFE', status: 'idle', skills: ['ponytail'], contextLimit: 128000,
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para tarefas rápidas',
         bubble: '', pendingCmd: '', quips: ['Agente rápido de plantão!', 'Zero API paga, 100% velocidade!', 'Auto-Router me aciona nas tarefas diretas!'], logs: []
       },
       {
         id: 'opencode', enabled: true, tier: 'media', name: 'OpenCode', role: 'OmniRoute • Implementação',
         model: 'omniroute/auto • balanced', cmdTemplate: 'opencode run -m omniroute/auto "{prompt}"',
-        cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', skills: ['delegate-omniroute', 'lean-build'],
+        cliBin: 'opencode', mascot: 'opencode', color: '#38bdf8', status: 'idle', skills: ['delegate-omniroute', 'lean-build'], contextLimit: 200000,
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para features & rotas',
         bubble: '', pendingCmd: '', quips: ['OmniRoute balanceando a equipe!', 'Cuido das implementações médias e fallback!'], logs: []
       },
       {
         id: 'gemini', enabled: true, tier: 'complexa', name: 'Gemini', role: 'Alto Contexto • Arquitetura',
         model: 'Nemotron 3.5 Super Free • high', cmdTemplate: 'opencode run -m opencode/nemotron-3.5-super-vl-free "{prompt}"',
-        cliBin: 'opencode', mascot: 'gemini', color: '#a78bfa', status: 'idle', skills: ['investigate-first', 'safe-refactor'],
+        cliBin: 'opencode', mascot: 'gemini', color: '#a78bfa', status: 'idle', skills: ['investigate-first', 'safe-refactor'], contextLimit: 128000,
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Pronto para tarefas complexas',
         bubble: '', pendingCmd: '', quips: ['Arquitetura e debug pesado é comigo!', 'Conectado ao editor e às skills da IDE.'], logs: []
       },
       {
         id: 'openrouter', enabled: false, tier: 'media', name: 'OpenRouter', role: 'Multi-Modelos • Free/Pro',
         model: 'openrouter/auto', cmdTemplate: 'opencode run -m openrouter/auto "{prompt}"',
-        cliBin: 'opencode', mascot: 'opencode', color: '#f472b6', status: 'idle', skills: ['delegate-omniroute'],
+        cliBin: 'opencode', mascot: 'opencode', color: '#f472b6', status: 'idle', skills: ['delegate-omniroute'], contextLimit: 200000,
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Desativado',
         bubble: '', pendingCmd: '', quips: ['Centenas de modelos via OpenRouter!'], logs: []
       },
       {
         id: 'claude', enabled: false, tier: 'complexa', name: 'Claude Code', role: 'Direção • Arquiteto',
         model: 'Claude CLI • high', cmdTemplate: 'claude -p "{prompt}"',
-        cliBin: 'claude', mascot: 'claude', color: '#D97757', status: 'idle', skills: ['ponytail-review'],
+        cliBin: 'claude', mascot: 'claude', color: '#D97757', status: 'idle', skills: ['ponytail-review'], contextLimit: 200000,
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Desativado',
         bubble: '', pendingCmd: '', quips: ['Claw\'d na área!'], logs: []
       },
       {
         id: 'codex', enabled: false, tier: 'media', name: 'Codex', role: 'Qualidade • Revisor',
         model: 'Codex CLI • high', cmdTemplate: 'codex "{prompt}"',
-        cliBin: 'codex', mascot: 'codex', color: '#60a5fa', status: 'idle', skills: ['testing-pyramid'],
+        cliBin: 'codex', mascot: 'codex', color: '#60a5fa', status: 'idle', skills: ['testing-pyramid'], contextLimit: 128000,
         xp: 0, tokensUsed: 0, runs: 0, lastDuration: 0, summary: 'Desativado',
         bubble: '', pendingCmd: '', quips: ['Codex pronto!'], logs: []
       }
@@ -576,7 +574,7 @@
         const slim = state.agents.map(a => ({
           id: a.id, enabled: a.enabled, tier: a.tier || 'media', name: a.name, role: a.role,
           model: a.model, cmdTemplate: a.cmdTemplate, cliBin: a.cliBin || a.cmdTemplate.split(' ')[0],
-          mascot: a.mascot, color: a.color, status: 'idle', skills: a.skills || [],
+          mascot: a.mascot, color: a.color, status: 'idle', skills: a.skills || [], contextLimit: a.contextLimit || 128000,
           xp: a.xp || 0, tokensUsed: a.tokensUsed || 0, runs: a.runs || 0, lastDuration: a.lastDuration || 0,
           summary: a.summary, bubble: '', pendingCmd: '', quips: a.quips || [], logs: []
         }));
@@ -652,7 +650,7 @@
           const byId = new Map(DEFAULT_AGENTS.map(d => [d.id, d]));
           const merged = msg.savedAgents.map(a => {
             const def = byId.get(a.id) || {};
-            const mergedAgent = { ...def, ...a, tier: a.tier || def.tier || 'media', skills: Array.isArray(a.skills) ? a.skills : (def.skills || []), exactTokens: a.exactTokens || 0, status: 'idle', logs: [], bubble: '', pendingCmd: '' };
+            const mergedAgent = { ...def, ...a, tier: a.tier || def.tier || 'media', skills: Array.isArray(a.skills) ? a.skills : (def.skills || []), contextLimit: a.contextLimit || def.contextLimit || 128000, exactTokens: a.exactTokens || 0, status: 'idle', logs: [], bubble: '', pendingCmd: '' };
             if (mergedAgent.id === 'gemini' && mergedAgent.cmdTemplate === 'gemini -p "{prompt}"') {
               mergedAgent.cmdTemplate = def.cmdTemplate;
               mergedAgent.cliBin = def.cliBin;
@@ -741,7 +739,7 @@
       if (msg.type === 'processOutput') {
         const ag = state.agents.find(a => a.id === msg.agentId);
         if (!ag) return;
-        const rawText = String(msg.text || '');
+        const rawText = String(msg.text || '').replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, '');
         ag.tokensUsed = (ag.tokensUsed || 0) + Math.max(1, Math.ceil(rawText.length / 4));
         const lines = rawText.split(/\r?\n/).filter(Boolean);
         lines.forEach(line => {
@@ -942,7 +940,24 @@
                 </div>
               </div>
             </div>
-            <p class="text-[11px] text-slate-300/80 truncate mb-1">${escapeHtml(a.summary)}</p>
+            <p class="text-[11px] text-slate-300/80 truncate mb-1.5">${escapeHtml(a.summary)}</p>
+            ${(() => {
+              const used = (a.exactTokens || 0) > 0 ? a.exactTokens : (a.tokensUsed || 0);
+              const limit = a.contextLimit || 128000;
+              const pct = Math.min(100, Math.round((used / limit) * 100));
+              const barColor = pct > 85 ? 'bg-rose-400' : pct > 60 ? 'bg-amber-400' : 'bg-emerald-400';
+              return `
+                <div class="mb-1.5">
+                  <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mb-0.5">
+                    <span>${pct}% ctx</span>
+                    <span>${formatTokens(used)} / ${formatTokens(limit)}</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/5">
+                    <div class="h-full ${barColor} transition-all duration-300" style="width:${Math.max(pct, used > 0 ? 3 : 0)}%"></div>
+                  </div>
+                </div>
+              `;
+            })()}
             <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
               <span>${a.runs || 0} exec.</span>
               <span>~${formatTokens(a.tokensUsed || 0)} tok</span>

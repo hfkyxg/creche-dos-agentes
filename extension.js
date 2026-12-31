@@ -339,24 +339,28 @@ function buildCommandFromTemplate(tpl, task, activeEditorFile, agentSkills = [])
   return tpl.includes('{prompt}') ? tpl.replace(/\{prompt\}/g, safeTask) : `${tpl} "${safeTask}"`;
 }
 
+function stripAnsi(str) {
+  return String(str || '').replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, '');
+}
+
 function spawnStreamed(panel, agentId, commandStr, cwd, source, onCloseCallback, onTokensCallback) {
   killAgentProc(agentId);
   const proc = spawn(commandStr, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'], env: getEnhancedEnv() });
   runningProcs.set(agentId, proc);
 
   proc.stdout.on('data', (chunk) => {
-    const text = chunk.toString('utf8');
-    panel.webview.postMessage({ type: 'processOutput', agentId, source, text, isErr: false });
-    const exactTokens = parseRealTokenUsage(text);
+    const raw = chunk.toString('utf8');
+    panel.webview.postMessage({ type: 'processOutput', agentId, source, text: stripAnsi(raw), isErr: false });
+    const exactTokens = parseRealTokenUsage(raw);
     if (exactTokens > 0) {
       panel.webview.postMessage({ type: 'tokenTelemetry', agentId, exactTokens, source });
       if (onTokensCallback) onTokensCallback(agentId, exactTokens);
     }
   });
   proc.stderr.on('data', (chunk) => {
-    const text = chunk.toString('utf8');
-    panel.webview.postMessage({ type: 'processOutput', agentId, source, text, isErr: true });
-    const exactTokens = parseRealTokenUsage(text);
+    const raw = chunk.toString('utf8');
+    panel.webview.postMessage({ type: 'processOutput', agentId, source, text: stripAnsi(raw), isErr: true });
+    const exactTokens = parseRealTokenUsage(raw);
     if (exactTokens > 0) {
       panel.webview.postMessage({ type: 'tokenTelemetry', agentId, exactTokens, source });
       if (onTokensCallback) onTokensCallback(agentId, exactTokens);
